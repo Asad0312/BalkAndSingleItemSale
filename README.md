@@ -20,19 +20,48 @@ Open http://localhost:3000
 
 > On Windows PowerShell, if `npm` is blocked by the execution policy, use `npm.cmd` instead:
 > `npm.cmd install`, `npm.cmd run dev`.
->
-> Node 24+ is required for running the TypeScript seed directly with `node prisma/seed.ts`.
 
 ### Scripts
 
 | Script | What it does |
 | --- | --- |
 | `npm run dev` | Start the dev server |
-| `npm run build` | `prisma generate` + production build |
+| `npm run build` | Prisma setup + production build (auto-detects Vercel) |
 | `npm start` | Start the production server |
 | `npm run db:push` | Sync the Prisma schema to the database |
 | `npm run db:seed` | Load demo catalogue, branches, users and orders |
 | `npm run db:reset` | Force-reset the database and reseed |
+
+---
+
+## Deploying to Vercel
+
+**SQLite cannot run on Vercel.** Serverless functions have a read-only filesystem and do not keep `prisma/dev.db` between requests, so the app crashes while rendering the first server component. The repo therefore does **not** include the database file or `.env`.
+
+Use a hosted Postgres database (free tiers: Neon, Supabase, or Vercel Postgres).
+
+1. Create a Postgres database and copy its connection string, for example:
+   ```
+   postgresql://user:password@host/db?sslmode=require
+   ```
+2. In **Vercel → Project → Settings → Environment Variables**, add:
+   | Name | Value |
+   | --- | --- |
+   | `DATABASE_URL` | your Postgres connection string (prefer the **direct/non-pooled** one) |
+   | `AUTH_SECRET` | a long random string (e.g. 40+ characters) |
+   Apply both to **Production, Preview and Development**, then redeploy.
+
+   > If you used the Vercel Postgres / Neon integration, `POSTGRES_PRISMA_URL` and `POSTGRES_URL` are detected automatically as a fallback.
+3. That’s it. On Vercel, `npm run build` automatically:
+   - rewrites the Prisma datasource to `postgresql`,
+   - runs `prisma db push` to create the tables,
+   - seeds the demo catalogue **only if the database is empty**.
+
+   Local development keeps using SQLite exactly as before — the switch happens only when `VERCEL=1`.
+
+> If the build log says `A PostgreSQL DATABASE_URL is required on Vercel`, the environment variable is missing or still points to `file:./dev.db`.
+
+After deploying, visit `/api/health` to confirm the database connection and seeded row counts.
 
 ### Demo accounts
 
@@ -114,6 +143,8 @@ Design tokens (cream, forest, saffron, leaf, rose, sand) are defined in `src/app
 ---
 
 ## Switching to PostgreSQL
+
+> On Vercel this happens automatically — see [Deploying to Vercel](#deploying-to-vercel). Use the manual steps below only if you want Postgres in local development too.
 
 1. Change the datasource in `prisma/schema.prisma`:
 

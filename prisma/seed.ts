@@ -337,6 +337,14 @@ const reviews = [
 ];
 
 async function main() {
+  if (process.env.SEED_IF_EMPTY === "1") {
+    const existing = await prisma.product.count();
+    if (existing > 0) {
+      console.log(`Database already has ${existing} products — skipping seed.`);
+      return;
+    }
+  }
+
   console.log("Cleaning old data...");
   await prisma.review.deleteMany();
   await prisma.orderItem.deleteMany();

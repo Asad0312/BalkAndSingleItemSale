@@ -4,14 +4,14 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && next build",
+    "build": "node scripts/db-setup.mjs && next build",
     "start": "next start",
     "db:push": "prisma db push",
     "db:seed": "prisma db seed",
     "db:reset": "prisma db push --force-reset && prisma db seed"
   },
   "prisma": {
-    "seed": "node prisma/seed.ts"
+    "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
@@ -31,6 +31,7 @@
     "@types/react-dom": "^19.0.0",
     "prisma": "^6.19.3",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.20.6",
     "typescript": "^5.7.0"
   }
 }

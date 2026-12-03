@@ -1,0 +1,42 @@
+export const site = {
+  name: "Bulkly",
+  nameUr: "بلکلی",
+  tagline: "Single bhi. Bulk bhi.",
+  taglineUr: "سنگل بھی۔ بلک بھی۔",
+  description:
+    "Premium fragrance oils, attars and empty bottles — buy a single piece or the whole carton at wholesale rates.",
+  descriptionUr:
+    "پریمیم خوشبو کے تیل، عطر اور خالی بوتلیں — ایک عدد خریدیں یا پورا کارٹن ہول سیل ریٹ پر۔",
+  phone: "+92 300 111 2223",
+  phoneDisplay: "0300 111 2223",
+  whatsapp: "923001112223",
+  email: "hello@bulkly.pk",
+  address: "42-C, Main Boulevard, Gulberg III, Lahore",
+  city: "Lahore",
+  hours: "Mon–Sat, 10:00 am – 9:00 pm",
+  instagram: "https://www.instagram.com/",
+  facebook: "https://www.facebook.com/",
+  freePickupNote: "Pickup is free at all three branches — pay when you collect.",
+};
+
+export function whatsappLink(message: string) {
+  return `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(message)}`;
+}
+
+export const ORDER_STATUSES = [
+  "PENDING",
+  "CONFIRMED",
+  "READY",
+  "COMPLETED",
+  "CANCELLED",
+] as const;
+
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+export const STATUS_STYLES: Record<string, string> = {
+  PENDING: "bg-amber-100 text-amber-800 ring-amber-200",
+  CONFIRMED: "bg-sky-100 text-sky-800 ring-sky-200",
+  READY: "bg-violet-100 text-violet-800 ring-violet-200",
+  COMPLETED: "bg-emerald-100 text-emerald-800 ring-emerald-200",
+  CANCELLED: "bg-rose-100 text-rose-700 ring-rose-200",
+};

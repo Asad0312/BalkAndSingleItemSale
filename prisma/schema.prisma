@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String   @id @default(cuid())
+  name            String
+  email           String   @unique
+  phone           String?
+  passwordHash    String
+  role            String   @default("CUSTOMER") // CUSTOMER | ADMIN
+  wholesaleStatus String   @default("NONE") // NONE | PENDING | APPROVED | REJECTED
+  businessName    String?
+  businessAddress String?
+  ntn             String?
+  createdAt       DateTime @default(now())
+  orders          Order[]
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String
+  nameUr      String
+  slug        String    @unique
+  emoji       String    @default("🛍️")
+  description String?
+  sortOrder   Int       @default(0)
+  products    Product[]
+}
+
+model Product {
+  id            String    @id @default(cuid())
+  name          String
+  nameUr        String
+  slug          String    @unique
+  description   String
+  descriptionUr String
+  categoryId    String
+  category      Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  emoji         String    @default("🧴")
+  imageUrl      String?
+  isActive      Boolean   @default(true)
+  isFeatured    Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  variants      Variant[]
+  orderItems    OrderItem[]
+  reviews       Review[]
+}
+
+model Variant {
+  id              String      @id @default(cuid())
+  productId       String
+  product         Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  label           String
+  sku             String?
+  retailPrice     Int
+  wholesalePrice  Int
+  wholesaleMinQty Int         @default(10)
+  stock           Int         @default(100)
+  sortOrder       Int         @default(0)
+  orderItems      OrderItem[]
+}
+
+model Order {
+  id           String      @id @default(cuid())
+  orderNo      String      @unique
+  userId       String?
+  user         User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customerName String
+  phone        String
+  email        String?
+  pickupBranch String
+  note         String?
+  subtotal     Int
+  total        Int
+  status       String      @default("PENDING") // PENDING | CONFIRMED | READY | COMPLETED | CANCELLED
+  createdAt    DateTime    @default(now())
+  items        OrderItem[]
+
+  @@index([phone])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id           String  @id @default(cuid())
+  orderId      String
+  order        Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId    String?
+  product      Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variantId    String?
+  variant      Variant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  name         String
+  variantLabel String
+  qty          Int
+  unitPrice    Int
+  lineTotal    Int
+  priceType    String  @default("RETAIL")
+}
+
+model Branch {
+  id        String  @id @default(cuid())
+  name      String
+  address   String
+  city      String
+  phone     String?
+  hours     String?
+  isActive  Boolean @default(true)
+  sortOrder Int     @default(0)
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name       String
+  rating     Int
+  comment    String
+  isApproved Boolean  @default(true)
+  createdAt  DateTime @default(now())
+}

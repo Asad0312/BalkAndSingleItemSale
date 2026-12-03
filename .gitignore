@@ -10,6 +10,14 @@ prisma/dev.db
 prisma/dev.db-journal
 prisma/dev.db-wal
 prisma/dev.db-shm
+prisma/demo.db
+prisma/demo.db-journal
+prisma/demo.db-wal
+prisma/demo.db-shm
+prisma/demo-build.db
+prisma/demo-build.db-journal
+prisma/demo-build.db-wal
+prisma/demo-build.db-shm
 .DS_Store
 Thumbs.db
 next-env.d.ts

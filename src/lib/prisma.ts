@@ -1,18 +1,47 @@
+import { copyFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { PrismaClient } from "@prisma/client";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+
+function demoDatabaseUrl() {
+  const target = path.join(tmpdir(), "bulkly-demo.db");
+
+  try {
+    if (!existsSync(target)) {
+      const source = path.join(process.cwd(), "prisma", "demo.db");
+      copyFileSync(source, target);
+      console.log("[demo] Prepared bundled demo database at", target);
+    }
+    return `file:${target.replace(/\\/g, "/")}`;
+  } catch (error) {
+    console.error("[demo] Could not prepare the demo database:", error);
+    return undefined;
+  }
+}
 
 /**
  * Resolve the database URL from the first available environment variable.
  *
  * Locally we set DATABASE_URL (SQLite). On Vercel the Neon/Postgres
  * integration may only provide POSTGRES_PRISMA_URL / POSTGRES_URL, so fall
- * back to those instead of crashing at runtime.
+ * back to those. When no database is configured at all on Vercel, the build
+ * bundles a demo SQLite file which is copied into the writable /tmp folder.
  */
-const datasourceUrl =
-  process.env.DATABASE_URL ||
-  process.env.POSTGRES_PRISMA_URL ||
-  process.env.POSTGRES_URL;
+function resolveDatasourceUrl() {
+  const configured =
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_PRISMA_URL ||
+    process.env.POSTGRES_URL;
+
+  if (configured) return configured;
+  if (!process.env.VERCEL) return undefined;
+
+  return demoDatabaseUrl();
+}
+
+const datasourceUrl = resolveDatasourceUrl();
 
 export const prisma =
   globalForPrisma.prisma ??

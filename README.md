@@ -36,9 +36,21 @@ Open http://localhost:3000
 
 ## Deploying to Vercel
 
-**SQLite cannot run on Vercel.** Serverless functions have a read-only filesystem and do not keep `prisma/dev.db` between requests, so the app crashes while rendering the first server component. The repo therefore does **not** include the database file or `.env`.
+SQLite files cannot be **persisted** on Vercel because serverless functions have a read-only filesystem that resets between requests. The repo therefore does **not** include `prisma/dev.db` or `.env`.
 
-Use a hosted Postgres database (free tiers: Neon, Supabase, or Vercel Postgres).
+### Demo mode (works with zero configuration)
+
+If no PostgreSQL URL is configured, `npm run build` automatically:
+
+- builds a seeded SQLite database from the demo catalogue,
+- bundles it with the deployment,
+- copies it into the writable `/tmp` folder at runtime.
+
+The storefront, product pages, cart, checkout, accounts and admin area all work for a demo, but **writes reset** when a serverless instance restarts. Use this to show the client immediately.
+
+### Persistent mode (recommended for real use)
+
+Add a hosted Postgres database (free tiers: Neon, Supabase, or Vercel Postgres).
 
 1. Create a Postgres database and copy its connection string, for example:
    ```
@@ -52,14 +64,12 @@ Use a hosted Postgres database (free tiers: Neon, Supabase, or Vercel Postgres).
    Apply both to **Production, Preview and Development**, then redeploy.
 
    > If you used the Vercel Postgres / Neon integration, `POSTGRES_PRISMA_URL` and `POSTGRES_URL` are detected automatically as a fallback.
-3. That’s it. On Vercel, `npm run build` automatically:
+3. On the next Vercel build, `npm run build` automatically:
    - rewrites the Prisma datasource to `postgresql`,
    - runs `prisma db push` to create the tables,
    - seeds the demo catalogue **only if the database is empty**.
 
    Local development keeps using SQLite exactly as before — the switch happens only when `VERCEL=1`.
-
-> If the build log says `A PostgreSQL DATABASE_URL is required on Vercel`, the environment variable is missing or still points to `file:./dev.db`.
 
 After deploying, visit `/api/health` to confirm the database connection and seeded row counts.
 

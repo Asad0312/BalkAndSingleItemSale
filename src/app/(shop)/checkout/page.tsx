@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { CheckoutForm } from "@/components/shop/checkout-form";
 import { getCurrentUser } from "@/lib/auth";
 import { t } from "@/lib/i18n";
@@ -12,6 +13,10 @@ export default async function CheckoutPage() {
     getCurrentUser(),
     prisma.branch.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" } }),
   ]);
+
+  if (!user) {
+    redirect("/login?next=/checkout");
+  }
 
   return (
     <div className="container-x py-8 lg:py-12">

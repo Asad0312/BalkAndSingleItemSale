@@ -172,6 +172,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               imageUrl={product.imageUrl}
               variants={product.variants}
               isWholesale={isWholesale}
+              canBuy={Boolean(user)}
             />
           </div>
 

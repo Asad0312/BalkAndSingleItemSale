@@ -12,6 +12,7 @@ import {
   Package,
   ShoppingCart,
   Tags,
+  UserRound,
   Users,
   X,
 } from "lucide-react";
@@ -24,6 +25,7 @@ const links = [
   { href: "/admin/products", label: "Products", icon: Package },
   { href: "/admin/categories", label: "Categories", icon: Tags },
   { href: "/admin/wholesale", label: "Wholesale", icon: Users },
+  { href: "/admin/customers", label: "Customers", icon: UserRound },
   { href: "/admin/branches", label: "Branches", icon: Building2 },
 ];
 

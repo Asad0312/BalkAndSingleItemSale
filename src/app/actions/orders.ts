@@ -62,6 +62,9 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrd
     const variantMap = new Map(variants.map((variant) => [variant.id, variant]));
 
     const user = await getCurrentUser();
+    if (!user) {
+      return { ok: false, error: "Please log in or create an account to place an order." };
+    }
     const wholesaleAccount = hasWholesaleRate(user);
 
     let subtotal = 0;

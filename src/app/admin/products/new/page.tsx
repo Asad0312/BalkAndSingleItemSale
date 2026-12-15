@@ -15,7 +15,7 @@ export default async function NewProductPage() {
           <ArrowLeft className="h-3.5 w-3.5" /> Back to products
         </Link>
         <h1 className="mt-2 font-display text-3xl font-bold text-ink">New product</h1>
-        <p className="mt-1 text-sm text-muted">Add retail sizes and the wholesale trigger for each.</p>
+        <p className="mt-1 text-sm text-muted">Retail price, bulk discount % aur min qty har size ke liye set karein.</p>
       </div>
       <ProductForm categories={categories.map((category) => ({ id: category.id, name: category.name, emoji: category.emoji }))} />
     </div>

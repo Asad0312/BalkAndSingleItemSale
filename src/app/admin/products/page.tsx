@@ -3,7 +3,7 @@ import { Eye, EyeOff, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { deleteProductAction, toggleProductActiveAction } from "@/app/actions/admin";
 import { prisma } from "@/lib/prisma";
-import { formatRs } from "@/lib/pricing";
+import { formatRs, savingsPercent } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Admin products" };
@@ -87,6 +87,8 @@ export default async function AdminProductsPage({
                 {products.map((product) => {
                   const retailFrom = Math.min(...product.variants.map((variant) => variant.retailPrice));
                   const bulkFrom = Math.min(...product.variants.map((variant) => variant.wholesalePrice));
+                  const minQty = Math.min(...product.variants.map((variant) => variant.wholesaleMinQty));
+                  const maxDiscount = Math.max(...product.variants.map((variant) => savingsPercent(variant)));
                   const stock = product.variants.reduce((sum, variant) => sum + variant.stock, 0);
                   return (
                     <tr key={product.id} className="border-t border-line/70 hover:bg-cream/40">
@@ -108,7 +110,10 @@ export default async function AdminProductsPage({
                         </span>
                       </td>
                       <td className="px-3 py-3 font-semibold text-ink">{formatRs(retailFrom)}</td>
-                      <td className="px-3 py-3 font-semibold text-leaf">{formatRs(bulkFrom)}</td>
+                      <td className="px-3 py-3">
+                        <span className="block font-semibold text-leaf">{formatRs(bulkFrom)}</span>
+                        <span className="mt-0.5 block text-[10px] text-muted">{minQty}+ qty · {maxDiscount}% off</span>
+                      </td>
                       <td className={cn("px-3 py-3 font-semibold", stock === 0 ? "text-rose" : stock < 20 ? "text-saffron" : "text-ink")}>
                         {stock}
                       </td>

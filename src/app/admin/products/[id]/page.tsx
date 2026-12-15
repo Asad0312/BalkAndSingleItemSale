@@ -27,6 +27,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
           </Link>
           <h1 className="mt-2 font-display text-3xl font-bold text-ink">Edit product</h1>
           <p className="mt-1 text-sm text-muted">{product.name}</p>
+          <p className="mt-0.5 text-[11px] text-muted">Price, discount % aur bulk qty yahan se badlein.</p>
         </div>
         <Link href={`/product/${product.slug}`} className="btn-outline text-xs">
           <ExternalLink className="h-4 w-4" /> View in shop

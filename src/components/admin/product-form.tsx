@@ -19,6 +19,22 @@ type Row = {
   stock: number;
 };
 
+function clamp(n: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, n));
+}
+
+function discountPercent(retailPrice: number, wholesalePrice: number) {
+  if (!Number.isFinite(retailPrice) || retailPrice <= 0) return 0;
+  const pct = Math.round((1 - wholesalePrice / retailPrice) * 100);
+  return clamp(pct, 0, 100);
+}
+
+function wholesaleFromDiscount(retailPrice: number, discountPct: number) {
+  const safeRetail = Number.isFinite(retailPrice) ? Math.max(0, retailPrice) : 0;
+  const safeDiscount = clamp(Number.isFinite(discountPct) ? discountPct : 0, 0, 100);
+  return Math.max(0, Math.round(safeRetail * (100 - safeDiscount) / 100));
+}
+
 export type EditableProduct = {
   id: string;
   name: string;
@@ -184,7 +200,7 @@ export function ProductForm({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-display text-lg font-bold text-ink">Sizes &amp; pricing</h2>
-                <p className="text-[11px] text-muted">Retail price for singles, wholesale price after the trigger quantity.</p>
+                <p className="text-[11px] text-muted">Single price, bulk discount % aur trigger qty har size ke liye alag set karein.</p>
               </div>
               <button type="button" onClick={() => setRows((current) => [...current, newRow()])} className="btn-outline text-xs">
                 <Plus className="h-4 w-4" /> Add size
@@ -231,9 +247,32 @@ export function ProductForm({
                         type="number"
                         min={0}
                         value={row.retailPrice}
-                        onChange={(event) => updateRow(row.key, { retailPrice: Number(event.target.value) })}
+                        onChange={(event) => {
+                          const retailPrice = Math.max(0, Number(event.target.value));
+                          const pct = discountPercent(row.retailPrice, row.wholesalePrice);
+                          updateRow(row.key, {
+                            retailPrice,
+                            wholesalePrice: wholesaleFromDiscount(retailPrice, pct),
+                          });
+                        }}
                         className="input h-9 px-2.5 py-1.5 text-xs"
                       />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[10px] font-semibold text-muted">Discount % (bulk)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={discountPercent(row.retailPrice, row.wholesalePrice)}
+                        onChange={(event) => {
+                          const pct = Number(event.target.value);
+                          updateRow(row.key, { wholesalePrice: wholesaleFromDiscount(row.retailPrice, pct) });
+                        }}
+                        className="input h-9 px-2.5 py-1.5 text-xs"
+                        placeholder="e.g. 15"
+                      />
+                      <p className="mt-1 text-[9px] text-muted">Discount set karein: wholesale auto</p>
                     </div>
                     <div>
                       <label className="mb-1 block text-[10px] font-semibold text-muted">Wholesale PKR</label>
@@ -241,19 +280,25 @@ export function ProductForm({
                         type="number"
                         min={0}
                         value={row.wholesalePrice}
-                        onChange={(event) => updateRow(row.key, { wholesalePrice: Number(event.target.value) })}
+                        onChange={(event) => {
+                          const wholesalePrice = Math.max(0, Number(event.target.value));
+                          const capped = row.retailPrice > 0 ? Math.min(wholesalePrice, row.retailPrice) : wholesalePrice;
+                          updateRow(row.key, { wholesalePrice: capped });
+                        }}
                         className="input h-9 px-2.5 py-1.5 text-xs"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[10px] font-semibold text-muted">Min qty</label>
+                      <label className="mb-1 block text-[10px] font-semibold text-muted">Bulk min qty</label>
                       <input
                         type="number"
                         min={1}
                         value={row.wholesaleMinQty}
                         onChange={(event) => updateRow(row.key, { wholesaleMinQty: Number(event.target.value) })}
                         className="input h-9 px-2.5 py-1.5 text-xs"
+                        placeholder="e.g. 6"
                       />
+                      <p className="mt-1 text-[9px] text-muted">Is qty par bulk rate lagega</p>
                     </div>
                     <div>
                       <label className="mb-1 block text-[10px] font-semibold text-muted">Stock</label>
@@ -295,8 +340,9 @@ export function ProductForm({
           <div className="rounded-3xl border border-line bg-cream p-5 text-[11px] leading-relaxed text-muted">
             <p className="font-bold text-ink">Pricing rules</p>
             <ul className="mt-2 space-y-1.5">
-              <li>• Retail price applies below the trigger quantity.</li>
-              <li>• Wholesale price applies at or above the trigger quantity.</li>
+              <li>• Discount % se wholesale price auto calculate hota hai.</li>
+              <li>• Retail price tab lagta hai jab tak trigger qty na ho.</li>
+              <li>• Trigger qty ya zyada par wholesale price lagta hai.</li>
               <li>• Approved wholesale accounts always get the wholesale price.</li>
               <li>• Stock is shared across all sales channels.</li>
             </ul>

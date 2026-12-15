@@ -33,18 +33,24 @@ function readVariants(formData: FormData): VariantInput[] {
     .map((row) => {
       const item = row as Record<string, unknown>;
       const label = String(item.label ?? "").trim();
-      const retailPrice = Math.max(0, Math.round(Number(item.retailPrice)));
-      const wholesalePrice = Math.max(0, Math.round(Number(item.wholesalePrice)));
-      const wholesaleMinQty = Math.max(1, Math.round(Number(item.wholesaleMinQty)));
-      const stock = Math.max(0, Math.round(Number(item.stock)));
+      const rawRetail = Math.round(Number(item.retailPrice));
+      const retailPrice = Number.isFinite(rawRetail) ? Math.max(0, rawRetail) : 0;
+      const rawWholesale = Math.round(Number(item.wholesalePrice));
+      const parsedWholesale = Number.isFinite(rawWholesale) ? Math.max(0, rawWholesale) : 0;
+      // Discount is stored as an effective wholesale price; never let it exceed retail.
+      const wholesalePrice = retailPrice > 0 ? Math.min(retailPrice, parsedWholesale) : parsedWholesale;
+      const rawMinQty = Math.round(Number(item.wholesaleMinQty));
+      const wholesaleMinQty = Number.isFinite(rawMinQty) ? Math.max(1, rawMinQty) : 1;
+      const rawStock = Math.round(Number(item.stock));
+      const stock = Number.isFinite(rawStock) ? Math.max(0, rawStock) : 0;
       return {
         id: typeof item.id === "string" && item.id ? item.id : undefined,
         label,
         sku: String(item.sku ?? "").trim() || undefined,
-        retailPrice: Number.isFinite(retailPrice) ? retailPrice : 0,
-        wholesalePrice: Number.isFinite(wholesalePrice) ? wholesalePrice : 0,
-        wholesaleMinQty: Number.isFinite(wholesaleMinQty) ? wholesaleMinQty : 1,
-        stock: Number.isFinite(stock) ? stock : 0,
+        retailPrice,
+        wholesalePrice,
+        wholesaleMinQty,
+        stock,
       };
     })
     .filter((row) => row.label.length > 0);

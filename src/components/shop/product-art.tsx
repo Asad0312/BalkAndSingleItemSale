@@ -49,7 +49,7 @@ export function ProductArt({
       <div className="absolute h-[58%] w-[58%] rounded-full border border-forest/10" />
       <div className="absolute h-[76%] w-[76%] rounded-full border border-forest/[0.06]" />
       <span
-        className={cn("relative select-none text-6xl drop-shadow-[0_12px_18px_rgba(11,59,46,0.18)]", emojiClassName)}
+        className={cn("relative select-none text-6xl drop-shadow-[0_12px_18px_rgba(44,56,140,0.2)]", emojiClassName)}
         role="img"
         aria-label={name}
       >

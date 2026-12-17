@@ -78,12 +78,12 @@ export default async function HomePage() {
   ];
 
   const categoryTones = [
-    "bg-[#e9f1e7]",
-    "bg-[#f7ecdb]",
-    "bg-[#e9eff3]",
-    "bg-[#f4e9ec]",
-    "bg-[#eef1e3]",
-    "bg-[#f6e9dd]",
+    "bg-[#e8edfa]",
+    "bg-[#fbf4e2]",
+    "bg-[#eaf1fa]",
+    "bg-[#f5e8c8]",
+    "bg-[#e3e8f8]",
+    "bg-[#f8f1df]",
   ];
 
   return (
@@ -299,7 +299,7 @@ export default async function HomePage() {
       </section>
 
       <section className="container-x pb-4">
-        <div className="relative overflow-hidden rounded-[2.5rem] bg-forest px-6 py-12 text-cream sm:px-10 lg:px-14 lg:py-16">
+        <div className="relative overflow-hidden rounded-[2.5rem] bg-deep px-6 py-12 text-cream sm:px-10 lg:px-14 lg:py-16">
           <div className="pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full bg-saffron/25 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-leaf/30 blur-3xl" />
           <div className="relative grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">

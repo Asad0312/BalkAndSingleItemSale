@@ -15,6 +15,7 @@ import {
   User,
 } from "lucide-react";
 import { useCart } from "@/components/providers/cart-provider";
+import { GoogleAddressPicker } from "@/components/shop/google-address-picker";
 import { useI18n } from "@/components/providers/locale-provider";
 import { placeOrderAction } from "@/app/actions/orders";
 import { formatRs } from "@/lib/pricing";
@@ -29,16 +30,27 @@ export type CheckoutBranch = {
   phone: string | null;
 };
 
+export type CheckoutPaymentAccounts = {
+  easypaisaName: string;
+  easypaisaPhone: string;
+  jazzcashName: string;
+  jazzcashPhone: string;
+};
+
 export function CheckoutForm({
   branches,
   defaultName,
   defaultPhone,
   defaultEmail,
+  paymentAccounts,
+  googleMapsApiKey,
 }: {
   branches: CheckoutBranch[];
   defaultName: string;
   defaultPhone: string;
   defaultEmail: string;
+  paymentAccounts: CheckoutPaymentAccounts;
+  googleMapsApiKey: string;
 }) {
   const { items, ready, subtotal, savings, total, priceFor, clear } = useCart();
   const { t, locale } = useI18n();
@@ -47,8 +59,13 @@ export function CheckoutForm({
 
   const [name, setName] = useState(defaultName);
   const [phone, setPhone] = useState(defaultPhone);
+  const [address, setAddress] = useState("");
+  const [city, setCity] = useState("");
   const [email, setEmail] = useState(defaultEmail);
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
+  const [fulfillment, setFulfillment] = useState<"DELIVERY" | "PICKUP">("DELIVERY");
+  const [paymentMethod, setPaymentMethod] = useState<"CASH" | "EASYPAISA" | "JAZZCASH">("CASH");
+  const [paymentReference, setPaymentReference] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -56,6 +73,11 @@ export function CheckoutForm({
     () => branches.find((branch) => branch.id === branchId) ?? null,
     [branches, branchId]
   );
+  const paymentOptions: ["CASH" | "EASYPAISA" | "JAZZCASH", string][] = [
+    ["CASH", fulfillment === "DELIVERY" ? "Cash on delivery" : t("payAtPickup")],
+  ];
+  if (paymentAccounts.easypaisaPhone) paymentOptions.push(["EASYPAISA", "EasyPaisa"]);
+  if (paymentAccounts.jazzcashPhone) paymentOptions.push(["JAZZCASH", "JazzCash"]);
 
   if (!ready) {
     return <div className="h-72 animate-pulse rounded-3xl bg-sand/60" />;
@@ -80,11 +102,11 @@ export function CheckoutForm({
     event.preventDefault();
     setError(null);
 
-    if (!name.trim() || !phone.trim()) {
+    if (!name.trim() || !phone.trim() || !address.trim() || !city.trim()) {
       setError(t("fillAll"));
       return;
     }
-    if (!selectedBranch) {
+    if (fulfillment === "PICKUP" && !selectedBranch) {
       setError(t("branchRequired"));
       return;
     }
@@ -93,8 +115,13 @@ export function CheckoutForm({
       const result = await placeOrderAction({
         customerName: name,
         phone,
+        address,
+        city,
         email,
-        branchId: selectedBranch.id,
+        branchId: fulfillment === "PICKUP" ? selectedBranch!.id : "",
+        fulfillment,
+        paymentMethod,
+        paymentReference,
         note,
         items: items.map((item) => ({ variantId: item.variantId, qty: item.qty })),
       });
@@ -151,6 +178,35 @@ export function CheckoutForm({
               />
             </div>
             <div className="sm:col-span-2">
+              <label className="label">Google Maps se address chunein (optional)</label>
+              {googleMapsApiKey ? (
+                <GoogleAddressPicker apiKey={googleMapsApiKey} locale={locale} onSelect={({ address: selectedAddress, city: selectedCity }) => {
+                  setAddress(selectedAddress);
+                  if (selectedCity) setCity(selectedCity);
+                }} />
+              ) : (
+                <div className="mb-2 rounded-xl bg-sand/60 px-3 py-2 text-[11px] text-muted">
+                  Google Maps search ke liye API key configure karein. Filhal neeche address manually likhein.
+                </div>
+              )}
+              <label className="label mt-3" htmlFor="checkout-address">Delivery address <span className="text-rose">*</span></label>
+              <textarea id="checkout-address" className="input resize-none" rows={2} value={address} onChange={(event) => setAddress(event.target.value)} placeholder="House, street, area" required />
+              {!googleMapsApiKey && (
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([address, city].filter(Boolean).join(", ") || "Pakistan")}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 inline-flex text-xs font-bold text-indigo underline-offset-4 hover:underline"
+                >
+                  Google Maps kholo aur address yahan paste karein
+                </a>
+              )}
+            </div>
+            <div>
+              <label className="label" htmlFor="checkout-city">City <span className="text-rose">*</span></label>
+              <input id="checkout-city" className="input" value={city} onChange={(event) => setCity(event.target.value)} placeholder="City" required />
+            </div>
+            <div className="sm:col-span-2">
               <label className="label" htmlFor="checkout-email">
                 {t("email")} <span className="font-normal normal-case text-muted">({t("optional")})</span>
               </label>
@@ -172,12 +228,19 @@ export function CheckoutForm({
               <MapPin className="h-5 w-5" />
             </span>
             <div>
-              <h2 className="font-display text-lg font-bold text-ink">{t("pickupPoint")}</h2>
-              <p className="text-xs text-muted">{t("cartPickupText")}</p>
+              <h2 className="font-display text-lg font-bold text-ink">Delivery or pickup</h2>
+              <p className="text-xs text-muted">Apna order receive karne ka tareeqa chunein.</p>
             </div>
           </div>
 
-          <div className="mt-5 space-y-2.5">
+          <div className="mt-5 grid grid-cols-2 gap-2">
+            {([["DELIVERY", "Home delivery"], ["PICKUP", "Branch pickup"]] as const).map(([value, label]) => (
+              <button key={value} type="button" onClick={() => setFulfillment(value)} className={cn("rounded-xl border px-3 py-3 text-sm font-bold", fulfillment === value ? "border-forest bg-leaf-100/50 text-forest" : "border-line bg-cream text-ink")}>{label}</button>
+            ))}
+          </div>
+          {fulfillment === "DELIVERY" ? (
+            <p className="mt-3 rounded-xl bg-cream px-3 py-3 text-xs text-muted">Hum aapke diye hue address par delivery details confirm karne ke liye contact karenge.</p>
+          ) : <div className="mt-4 space-y-2.5">
             {branches.map((branch) => {
               const active = branch.id === branchId;
               return (
@@ -209,7 +272,7 @@ export function CheckoutForm({
                 </button>
               );
             })}
-          </div>
+          </div>}
         </section>
 
         <section className="rounded-3xl border border-line bg-paper p-5 sm:p-6">
@@ -219,19 +282,30 @@ export function CheckoutForm({
             </span>
             <div>
               <h2 className="font-display text-lg font-bold text-ink">{t("paymentMethod")}</h2>
-              <p className="text-xs text-muted">{t("payAtPickupText")}</p>
+              <p className="text-xs text-muted">Cash ya mobile wallet se payment chunein.</p>
             </div>
           </div>
 
-          <div className="mt-5 flex items-center gap-3 rounded-2xl border border-forest bg-leaf-100/50 p-4">
-            <span className="grid h-10 w-10 place-items-center rounded-full bg-forest text-saffron">
-              <CreditCard className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-sm font-bold text-ink">{t("payAtPickup")}</p>
-              <p className="text-[11px] text-muted">{t("payAtPickupText")}</p>
-            </div>
+          <div className="mt-5 grid gap-2 sm:grid-cols-3">
+            {paymentOptions.map(([method, label]) => (
+              <button key={method} type="button" onClick={() => setPaymentMethod(method)} className={cn("rounded-xl border px-3 py-3 text-sm font-bold", paymentMethod === method ? "border-forest bg-leaf-100/50 text-forest" : "border-line bg-cream text-ink")}>{label}</button>
+            ))}
           </div>
+
+          {paymentMethod === "CASH" ? (
+            <p className="mt-3 rounded-xl bg-cream px-3 py-3 text-xs text-muted">
+              {fulfillment === "DELIVERY" ? "Cash payment delivery ke waqt karein." : t("payAtPickupText")}
+            </p>
+          ) : (
+            <div className="mt-3 rounded-xl border border-line bg-cream p-4 text-sm">
+              <p className="font-bold text-ink">{paymentMethod === "EASYPAISA" ? "EasyPaisa" : "JazzCash"} account</p>
+              <p className="mt-1 text-ink">{paymentMethod === "EASYPAISA" ? paymentAccounts.easypaisaName : paymentAccounts.jazzcashName}</p>
+              <p className="font-bold text-forest" dir="ltr">{paymentMethod === "EASYPAISA" ? paymentAccounts.easypaisaPhone : paymentAccounts.jazzcashPhone}</p>
+              <p className="mt-2 text-xs text-muted">Payment ke baad transaction ID yahan likh dein. Order payment confirmation ke baad verify hoga.</p>
+              <label className="label mt-3" htmlFor="payment-reference">Transaction ID (optional)</label>
+              <input id="payment-reference" className="input" value={paymentReference} onChange={(event) => setPaymentReference(event.target.value)} placeholder="Transaction ID" />
+            </div>
+          )}
 
           <div className="mt-4">
             <label className="label" htmlFor="checkout-note">
@@ -278,8 +352,8 @@ export function CheckoutForm({
                 <dd className="font-semibold text-ink">{formatRs(subtotal)}</dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="text-muted">{t("pickupInfo")}</dt>
-                <dd className="font-semibold text-leaf">{t("free")}</dd>
+                <dt className="text-muted">{fulfillment === "DELIVERY" ? "Delivery" : t("pickupInfo")}</dt>
+                <dd className="font-semibold text-leaf">{fulfillment === "PICKUP" ? t("free") : "Confirm on WhatsApp"}</dd>
               </div>
               {savings > 0 && (
                 <div className="flex items-center justify-between rounded-xl bg-leaf-100/70 px-3 py-2">
@@ -313,12 +387,12 @@ export function CheckoutForm({
             </button>
 
             <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[10px] text-muted">
-              <Truck className="h-3.5 w-3.5 text-leaf" /> {t("pickupAvailable")} · {t("payAtPickup")}
+              <Truck className="h-3.5 w-3.5 text-leaf" /> {fulfillment === "DELIVERY" ? "Home delivery" : t("pickupAvailable")} · {paymentMethod === "CASH" ? (fulfillment === "DELIVERY" ? "Cash on delivery" : t("payAtPickup")) : paymentMethod}
             </p>
           </div>
 
           <div className="rounded-2xl border border-line bg-saffron-100/50 px-4 py-3 text-[11px] leading-relaxed text-forest">
-            <span className="font-bold">{selectedBranch ? selectedBranch.name : t("pickupPoint")}</span>
+            <span className="font-bold">{fulfillment === "DELIVERY" ? "Home delivery" : selectedBranch ? selectedBranch.name : t("pickupPoint")}</span>
             {selectedBranch && <span className="block text-forest/70">{selectedBranch.address}</span>}
           </div>
         </div>

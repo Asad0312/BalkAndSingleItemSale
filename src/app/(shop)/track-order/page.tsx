@@ -116,6 +116,7 @@ export default async function TrackOrderPage({
                   <MapPin className="h-3.5 w-3.5 text-leaf" /> {t(locale, "pickupBranch")}
                 </p>
                 <p className="mt-1.5 text-sm font-semibold text-ink">{order.pickupBranch}</p>
+                {(order.address || order.city) && <p className="mt-1 text-xs text-muted">{order.address}{order.address ? ", " : ""}{order.city}</p>}
               </div>
               <div className="rounded-2xl bg-cream p-4">
                 <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted">

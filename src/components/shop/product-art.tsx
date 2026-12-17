@@ -1,12 +1,12 @@
 import { cn } from "@/lib/utils";
 
 const palettes = [
-  "from-[#e6f0e6] via-[#f8f1e3] to-[#f2e0c4]",
-  "from-[#f8ead8] via-[#f7e8dd] to-[#edd6c4]",
-  "from-[#e7eef3] via-[#f2f1e6] to-[#e6dcc4]",
-  "from-[#efe7f1] via-[#f7efe6] to-[#e8ddc9]",
-  "from-[#e9f0df] via-[#f4f2e4] to-[#efdfc6]",
-  "from-[#f6e6e0] via-[#f7f0e5] to-[#efe0cb]",
+  "from-[#e8edfa] via-white to-[#fbf4e2]",
+  "from-[#eaf1fa] via-[#fffdf7] to-[#f7eccf]",
+  "from-[#e5e9f8] via-white to-[#f8f1df]",
+  "from-[#eef3fb] via-[#fffdf7] to-[#f5e8c8]",
+  "from-[#e8edfa] via-[#fffdf7] to-[#f6edda]",
+  "from-[#e3edf7] via-white to-[#fbf4e2]",
 ];
 
 function hashIndex(input: string) {

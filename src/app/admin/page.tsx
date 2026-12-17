@@ -47,7 +47,7 @@ export default async function AdminDashboard() {
     { label: "Revenue (paid pipeline)", value: formatRs(revenueAgg._sum.total ?? 0), icon: CircleDollarSign, tone: "bg-leaf-100 text-forest" },
     { label: "Orders", value: String(orderCount), icon: ShoppingCart, tone: "bg-saffron-100 text-forest" },
     { label: "Products", value: `${productCount} · ${totalVariants} sizes`, icon: Package, tone: "bg-[#e8eef7] text-[#31527f]" },
-    { label: "Customers", value: String(customerCount), icon: Users, tone: "bg-[#f4e9ec] text-[#8c3b52]" },
+    { label: "Customers", value: String(customerCount), icon: Users, tone: "bg-[#fbf4e2] text-[#2c388c]" },
   ];
 
   return (

@@ -1,5 +1,6 @@
 generator client {
   provider      = "prisma-client-js"
+  output        = "../src/generated/prisma"
   // "native" covers local development; the RHEL target is required by the
   // Vercel / AWS Lambda Node.js runtime.
   binaryTargets = ["native", "rhel-openssl-3.0.x"]
@@ -47,6 +48,7 @@ model Product {
   category      Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   emoji         String    @default("🧴")
   imageUrl      String?
+  discountBadge String?
   isActive      Boolean   @default(true)
   isFeatured    Boolean   @default(false)
   createdAt     DateTime  @default(now())
@@ -77,6 +79,10 @@ model Order {
   customerName String
   phone        String
   email        String?
+  address      String   @default("")
+  city         String   @default("")
+  paymentMethod    String   @default("CASH") // CASH | EASYPAISA | JAZZCASH
+  paymentReference String?
   pickupBranch String
   note         String?
   subtotal     Int
@@ -114,6 +120,14 @@ model Branch {
   hours     String?
   isActive  Boolean @default(true)
   sortOrder Int     @default(0)
+}
+
+model PaymentSettings {
+  id             String @id @default("default")
+  easypaisaName  String @default("")
+  easypaisaPhone String @default("")
+  jazzcashName   String @default("")
+  jazzcashPhone  String @default("")
 }
 
 model Review {

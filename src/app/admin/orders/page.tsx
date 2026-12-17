@@ -106,7 +106,7 @@ export default async function AdminOrdersPage({
                 <tr>
                   <th className="px-5 py-3 text-start font-bold">Order</th>
                   <th className="px-3 py-3 text-start font-bold">Customer</th>
-                  <th className="px-3 py-3 text-start font-bold">Pickup</th>
+                  <th className="px-3 py-3 text-start font-bold">Delivery / pickup</th>
                   <th className="px-3 py-3 text-start font-bold">Items</th>
                   <th className="px-3 py-3 text-start font-bold">Status</th>
                   <th className="px-3 py-3 text-end font-bold">Total</th>

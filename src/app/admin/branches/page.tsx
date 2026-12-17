@@ -85,7 +85,7 @@ export default async function AdminBranchesPage({
                     <input name="sortOrder" type="number" defaultValue={branch.sortOrder} className="input h-9 px-2.5 py-1.5 text-xs" />
                   </div>
                   <label className="flex items-center gap-2 pt-5 text-[11px] font-semibold text-ink">
-                    <input type="checkbox" name="isActive" defaultChecked={branch.isActive} className="h-4 w-4 accent-[#0b3b2e]" />
+                    <input type="checkbox" name="isActive" defaultChecked={branch.isActive} className="h-4 w-4 accent-[#2c388c]" />
                     Active
                   </label>
                   <div className="flex items-end">
@@ -130,7 +130,7 @@ export default async function AdminBranchesPage({
                 <input id="branch-order" name="sortOrder" type="number" defaultValue={branches.length} className="input" />
               </div>
               <label className="flex items-center gap-2 text-[11px] font-semibold text-ink">
-                <input type="checkbox" name="isActive" defaultChecked className="h-4 w-4 accent-[#0b3b2e]" />
+                <input type="checkbox" name="isActive" defaultChecked className="h-4 w-4 accent-[#2c388c]" />
                 Active (shown at checkout)
               </label>
             </div>

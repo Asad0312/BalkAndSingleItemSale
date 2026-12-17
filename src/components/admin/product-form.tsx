@@ -44,6 +44,7 @@ export type EditableProduct = {
   categoryId: string;
   emoji: string;
   imageUrl: string | null;
+  discountBadge: string | null;
   isFeatured: boolean;
   isActive: boolean;
   variants: {
@@ -86,6 +87,16 @@ export function ProductForm({
 }) {
   const [state, formAction, pending] = useActionState<ProductState, FormData>(saveProductAction, {});
   const [emoji, setEmoji] = useState(product?.emoji ?? "🧴");
+  const [imageUrl, setImageUrl] = useState(product?.imageUrl ?? "");
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const initialBadge = product?.discountBadge;
+  const [badgeMode, setBadgeMode] = useState<"AUTO" | "HIDE" | "CUSTOM">(
+    initialBadge == null ? "AUTO" : initialBadge === "" ? "HIDE" : "CUSTOM"
+  );
+  const [badgeText, setBadgeText] = useState(initialBadge && initialBadge !== "" ? initialBadge : "");
+  const discountBadgeValue =
+    badgeMode === "AUTO" ? "__AUTO__" : badgeMode === "HIDE" ? "__HIDE__" : badgeText.trim() || "__AUTO__";
   const [rows, setRows] = useState<Row[]>(
     product && product.variants.length > 0
       ? product.variants.map((variant, index) => ({
@@ -126,6 +137,7 @@ export function ProductForm({
       <input type="hidden" name="id" value={product?.id ?? ""} />
       <input type="hidden" name="variants" value={variantsJson} />
       <input type="hidden" name="emoji" value={emoji} />
+      <input type="hidden" name="discountBadge" value={discountBadgeValue} />
 
       <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
         <div className="space-y-5">
@@ -159,8 +171,72 @@ export function ProductForm({
               </div>
               <div>
                 <label className="label" htmlFor="product-image">Image URL (optional)</label>
-                <input id="product-image" name="imageUrl" defaultValue={product?.imageUrl ?? ""} className="input" placeholder="https://…" dir="ltr" />
-                <p className="mt-1 text-[10px] text-muted">Leave blank to use the illustrated art tile.</p>
+                <input type="hidden" name="imageUrl" value={imageUrl} />
+                <input id="product-image" value={imageUrl.startsWith("data:") ? "" : imageUrl} onChange={(event) => setImageUrl(event.target.value)} className="input" placeholder="https://…" dir="ltr" />
+                <label className="mt-2 block text-[10px] font-semibold text-muted" htmlFor="product-image-file">Or upload an image (JPG, PNG, WebP; max 5 MB)</label>
+                <input id="product-image-file" type="file" accept="image/jpeg,image/png,image/webp" className="mt-1 block w-full text-xs text-muted file:me-3 file:rounded-lg file:border-0 file:bg-leaf-100 file:px-3 file:py-2 file:font-semibold file:text-forest" disabled={uploading} onChange={async (event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  setUploading(true); setUploadError("");
+                  try {
+                    if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) throw new Error("Choose an image up to 5 MB.");
+                    const bitmap = await createImageBitmap(file);
+                    const scale = Math.min(1, 1000 / Math.max(bitmap.width, bitmap.height));
+                    const canvas = document.createElement("canvas");
+                    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+                    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+                    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+                    bitmap.close();
+                    const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((result) => result ? resolve(result) : reject(new Error("Could not process this image.")), "image/webp", 0.78));
+                    if (blob.size > 700 * 1024) throw new Error("This image is too detailed. Please choose a smaller image.");
+                    const dataUrl = await new Promise<string>((resolve, reject) => {
+                      const reader = new FileReader();
+                      reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Could not read this image."));
+                      reader.onerror = () => reject(new Error("Could not read this image."));
+                      reader.readAsDataURL(blob);
+                    });
+                    setImageUrl(dataUrl);
+                  } catch (error) { setUploadError(error instanceof Error ? error.message : "Image upload failed."); }
+                  finally { setUploading(false); event.target.value = ""; }
+                }} />
+                {uploading && <p className="mt-1 text-[10px] text-muted">Uploading image…</p>}
+                {uploadError && <p className="mt-1 text-[10px] text-rose">{uploadError}</p>}
+                {imageUrl.startsWith("data:") && <p className="mt-1 text-[10px] font-semibold text-leaf">Image ready — it will save with the product.</p>}
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <p className="text-[10px] text-muted">URL ya upload image istemal karein. Dono blank hon to illustrated tile ayegi.</p>
+                  {imageUrl && (
+                    <button type="button" onClick={() => setImageUrl("")} className="text-[10px] font-semibold text-rose underline-offset-2 hover:underline">
+                      Remove image
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="sm:col-span-2 rounded-2xl border border-line bg-cream/60 p-3">
+                <label className="label" htmlFor="product-badge-mode">Product discount badge (upar wala badge)</label>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <select
+                    id="product-badge-mode"
+                    value={badgeMode}
+                    onChange={(event) => setBadgeMode(event.target.value as "AUTO" | "HIDE" | "CUSTOM")}
+                    className="input h-10 py-2 text-xs"
+                  >
+                    <option value="AUTO">Auto (discount % se)</option>
+                    <option value="HIDE">Hide badge</option>
+                    <option value="CUSTOM">Custom text</option>
+                  </select>
+                  {badgeMode === "CUSTOM" && (
+                    <input
+                      value={badgeText}
+                      onChange={(event) => setBadgeText(event.target.value)}
+                      maxLength={40}
+                      className="input h-10 py-2 text-xs sm:col-span-2"
+                      placeholder="e.g. 15% OFF"
+                    />
+                  )}
+                </div>
+                <p className="mt-1.5 text-[10px] text-muted">
+                  Auto: savings % khud calculate hoga · Hide: badge remove · Custom: apna text likhein (e.g. 15% OFF).
+                </p>
               </div>
             </div>
 
@@ -186,11 +262,11 @@ export function ProductForm({
 
             <div className="mt-4 flex flex-wrap gap-5">
               <label className="flex items-center gap-2 text-xs font-semibold text-ink">
-                <input type="checkbox" name="isActive" defaultChecked={product?.isActive ?? true} className="h-4 w-4 accent-[#0b3b2e]" />
+                <input type="checkbox" name="isActive" defaultChecked={product?.isActive ?? true} className="h-4 w-4 accent-[#2c388c]" />
                 Active (visible in shop)
               </label>
               <label className="flex items-center gap-2 text-xs font-semibold text-ink">
-                <input type="checkbox" name="isFeatured" defaultChecked={product?.isFeatured ?? false} className="h-4 w-4 accent-[#0b3b2e]" />
+                <input type="checkbox" name="isFeatured" defaultChecked={product?.isFeatured ?? false} className="h-4 w-4 accent-[#2c388c]" />
                 Featured on home
               </label>
             </div>

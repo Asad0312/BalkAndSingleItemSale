@@ -11,8 +11,13 @@ export type PlaceOrderItem = { variantId: string; qty: number };
 export type PlaceOrderInput = {
   customerName: string;
   phone: string;
+  address: string;
+  city: string;
   email?: string;
   branchId: string;
+  fulfillment: "DELIVERY" | "PICKUP";
+  paymentMethod: "CASH" | "EASYPAISA" | "JAZZCASH";
+  paymentReference?: string;
   note?: string;
   items: PlaceOrderItem[];
 };
@@ -25,8 +30,12 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrd
   try {
     const customerName = String(input.customerName ?? "").trim();
     const phone = String(input.phone ?? "").trim();
+    const address = String(input.address ?? "").trim();
+    const city = String(input.city ?? "").trim();
     const email = String(input.email ?? "").trim();
     const note = String(input.note ?? "").trim();
+    const paymentMethod = ["CASH", "EASYPAISA", "JAZZCASH"].includes(input.paymentMethod) ? input.paymentMethod : "CASH";
+    const paymentReference = String(input.paymentReference ?? "").trim();
 
     if (customerName.length < 2) {
       return { ok: false, error: "Please enter your full name." };
@@ -34,15 +43,24 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrd
     if (!/^[0-9+\-\s()]{7,20}$/.test(phone)) {
       return { ok: false, error: "Please enter a valid phone number." };
     }
+    if (address.length < 5 || city.length < 2) {
+      return { ok: false, error: "Please enter your complete address and city." };
+    }
     if (!Array.isArray(input.items) || input.items.length === 0) {
       return { ok: false, error: "Your cart is empty." };
     }
 
-    const branch = await prisma.branch.findFirst({
+    const fulfillment = input.fulfillment === "PICKUP" ? "PICKUP" : "DELIVERY";
+    const branch = fulfillment === "PICKUP" ? await prisma.branch.findFirst({
       where: { id: input.branchId, isActive: true },
-    });
-    if (!branch) {
+    }) : null;
+    if (fulfillment === "PICKUP" && !branch) {
       return { ok: false, error: "Please choose an active pickup branch." };
+    }
+    if (paymentMethod !== "CASH") {
+      const paymentSettings = await prisma.paymentSettings.findUnique({ where: { id: "default" } });
+      const accountPhone = paymentMethod === "EASYPAISA" ? paymentSettings?.easypaisaPhone : paymentSettings?.jazzcashPhone;
+      if (!accountPhone) return { ok: false, error: "This mobile payment option is not set up yet. Please choose cash." };
     }
 
     const merged = new Map<string, number>();
@@ -62,9 +80,6 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrd
     const variantMap = new Map(variants.map((variant) => [variant.id, variant]));
 
     const user = await getCurrentUser();
-    if (!user) {
-      return { ok: false, error: "Please log in or create an account to place an order." };
-    }
     const wholesaleAccount = hasWholesaleRate(user);
 
     let subtotal = 0;
@@ -127,7 +142,11 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrd
           customerName,
           phone,
           email: email || null,
-          pickupBranch: `${branch.name}, ${branch.address}`,
+          address,
+          city,
+          paymentMethod,
+          paymentReference: paymentReference || null,
+          pickupBranch: branch ? `${branch.name}, ${branch.address}` : "Home delivery",
           note: note || null,
           subtotal,
           total: subtotal,

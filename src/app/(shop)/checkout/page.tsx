@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { CheckoutForm } from "@/components/shop/checkout-form";
 import { getCurrentUser } from "@/lib/auth";
 import { t } from "@/lib/i18n";
@@ -8,15 +7,12 @@ import { prisma } from "@/lib/prisma";
 export const metadata = { title: "Checkout" };
 
 export default async function CheckoutPage() {
-  const [locale, user, branches] = await Promise.all([
+  const [locale, user, branches, paymentSettings] = await Promise.all([
     getLocale(),
     getCurrentUser(),
     prisma.branch.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" } }),
+    prisma.paymentSettings.findUnique({ where: { id: "default" } }),
   ]);
-
-  if (!user) {
-    redirect("/login?next=/checkout");
-  }
 
   return (
     <div className="container-x py-8 lg:py-12">
@@ -39,6 +35,13 @@ export default async function CheckoutPage() {
           defaultName={user?.name ?? ""}
           defaultPhone={user?.phone ?? ""}
           defaultEmail={user?.email ?? ""}
+          paymentAccounts={{
+            easypaisaName: paymentSettings?.easypaisaName ?? "",
+            easypaisaPhone: paymentSettings?.easypaisaPhone ?? "",
+            jazzcashName: paymentSettings?.jazzcashName ?? "",
+            jazzcashPhone: paymentSettings?.jazzcashPhone ?? "",
+          }}
+          googleMapsApiKey={process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? ""}
         />
       </div>
     </div>

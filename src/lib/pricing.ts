@@ -33,6 +33,31 @@ export function savingsPercent(variant: PriceableVariant) {
   return Math.max(0, Math.round((1 - variant.wholesalePrice / variant.retailPrice) * 100));
 }
 
+export type DiscountBadge =
+  | { kind: "auto"; percent: number }
+  | { kind: "custom"; text: string }
+  | null;
+
+/**
+ * Product badge override:
+ * - null/undefined => automatic discount percentage
+ * - "" => hide the badge
+ * - any other text => show the admin's custom badge text
+ */
+export function resolveDiscountBadge(
+  badge: string | null | undefined,
+  variants: PriceableVariant[]
+): DiscountBadge {
+  if (badge === "") return null;
+  if (typeof badge === "string" && badge.trim()) {
+    return { kind: "custom", text: badge.trim() };
+  }
+  const percent = variants.length
+    ? Math.max(...variants.map((variant) => savingsPercent(variant)))
+    : 0;
+  return percent > 0 ? { kind: "auto", percent } : null;
+}
+
 const nf = new Intl.NumberFormat("en-PK");
 
 export function formatRs(amount: number) {

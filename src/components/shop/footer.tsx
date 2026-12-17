@@ -10,7 +10,7 @@ export function Footer({ locale, categories }: { locale: Locale; categories: Foo
   const year = new Date().getFullYear();
 
   return (
-    <footer className="mt-20 bg-forest text-cream">
+    <footer className="mt-20 bg-deep text-cream">
       <div className="container-x grid gap-12 py-14 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr]">
         <div className="space-y-5">
           <Link href="/" className="inline-flex items-center gap-2.5">

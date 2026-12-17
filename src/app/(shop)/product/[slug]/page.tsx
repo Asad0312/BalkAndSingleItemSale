@@ -20,7 +20,7 @@ import { getCurrentUser, hasWholesaleRate } from "@/lib/auth";
 import { localizedName, t as translate, type DictKey } from "@/lib/i18n";
 import { getLocale } from "@/lib/locale";
 import { formatDate } from "@/lib/utils";
-import { formatRs, savingsPercent } from "@/lib/pricing";
+import { formatRs, resolveDiscountBadge } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
 import { whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -62,6 +62,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   });
 
   const isWholesale = hasWholesaleRate(user);
+  const discountBadge = resolveDiscountBadge(product.discountBadge, product.variants);
   const totalStock = product.variants.reduce((sum, variant) => sum + variant.stock, 0);
   const averageRating = product.reviews.length
     ? product.reviews.reduce((sum, review) => sum + review.rating, 0) / product.reviews.length
@@ -95,11 +96,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               emojiClassName="text-[7rem] sm:text-[9rem]"
             />
             <div className="absolute left-5 top-5 flex flex-col gap-2">
-              {savingsPercent(product.variants[0] ?? { retailPrice: 0, wholesalePrice: 0, wholesaleMinQty: 1 }) > 0 && (
+              {discountBadge && (
                 <span className="badge bg-forest text-cream">
-                  {t("savePercent", {
-                    percent: Math.max(...product.variants.map((variant) => savingsPercent(variant))),
-                  })}
+                  {discountBadge.kind === "custom"
+                    ? discountBadge.text
+                    : t("savePercent", { percent: discountBadge.percent })}
                 </span>
               )}
               {isWholesale && <span className="badge bg-saffron text-forest">B2B · {t("wholesale")}</span>}
@@ -172,7 +173,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               imageUrl={product.imageUrl}
               variants={product.variants}
               isWholesale={isWholesale}
-              canBuy={Boolean(user)}
+              discountBadge={product.discountBadge}
             />
           </div>
 

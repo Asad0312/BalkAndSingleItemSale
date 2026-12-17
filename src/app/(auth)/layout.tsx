@@ -9,7 +9,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
 
   return (
     <div className="grid min-h-screen lg:grid-cols-[0.95fr_1.05fr]">
-      <aside className="relative hidden overflow-hidden bg-forest p-10 text-cream lg:flex lg:flex-col lg:justify-between">
+      <aside className="relative hidden overflow-hidden bg-deep p-10 text-cream lg:flex lg:flex-col lg:justify-between">
         <div className="pointer-events-none absolute inset-0 dot-grid opacity-10" />
         <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-saffron/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 -left-16 h-72 w-72 rounded-full bg-leaf/30 blur-3xl" />

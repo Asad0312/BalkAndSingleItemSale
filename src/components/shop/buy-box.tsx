@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Check, MessageCircle, Minus, Plus, ShieldCheck, Truck } from "lucide-react";
 import { useCart } from "@/components/providers/cart-provider";
 import { useI18n } from "@/components/providers/locale-provider";
-import { effectiveUnitPrice, formatRs, savingsPercent } from "@/lib/pricing";
+import { effectiveUnitPrice, formatRs, resolveDiscountBadge, savingsPercent } from "@/lib/pricing";
 import { whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -27,7 +27,7 @@ export function BuyBox({
   imageUrl,
   variants,
   isWholesale,
-  canBuy,
+  discountBadge,
 }: {
   productId: string;
   slug: string;
@@ -37,7 +37,7 @@ export function BuyBox({
   imageUrl: string | null;
   variants: BuyVariant[];
   isWholesale: boolean;
-  canBuy: boolean;
+  discountBadge?: string | null;
 }) {
   const { add } = useCart();
   const { t, locale } = useI18n();
@@ -52,6 +52,7 @@ export function BuyBox({
   const remaining = Math.max(0, variant.wholesaleMinQty - qty);
   const progress = Math.min(100, Math.round((qty / Math.max(1, variant.wholesaleMinQty)) * 100));
   const discount = savingsPercent(variant);
+  const badge = resolveDiscountBadge(discountBadge, [variant]);
   const inStock = variant.stock > 0;
   const maxQty = Math.max(1, variant.stock);
 
@@ -63,11 +64,6 @@ export function BuyBox({
 
   function addToCart(goToCart = false) {
     if (!variant || !inStock) return;
-    if (!canBuy) {
-      const next = encodeURIComponent(`/product/${slug}`);
-      router.push(`/login?next=${next}`);
-      return;
-    }
     add(
       {
         variantId: variant.id,
@@ -140,7 +136,11 @@ export function BuyBox({
               <Check className="h-3 w-3" /> {t("wholesale")}
             </span>
           ) : (
-            discount > 0 && <span className="badge bg-saffron-100 text-forest">{t("savePercent", { percent: discount })}</span>
+            badge && (
+              <span className="badge bg-saffron-100 text-forest">
+                {badge.kind === "custom" ? badge.text : t("savePercent", { percent: badge.percent })}
+              </span>
+            )
           )}
         </div>
 
@@ -192,19 +192,13 @@ export function BuyBox({
 
           <div className="flex flex-1 flex-col gap-2 sm:flex-row">
             <button type="button" onClick={() => addToCart(false)} disabled={!inStock} className="btn-primary flex-1">
-              {!inStock ? t("outOfStock") : canBuy ? t("addToCart") : t("loginToOrder")}
+              {!inStock ? t("outOfStock") : t("addToCart")}
             </button>
             <button type="button" onClick={() => addToCart(true)} disabled={!inStock} className="btn-saffron flex-1">
-              {canBuy ? t("buyNow") : t("loginToOrder")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+              {t("buyNow")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
             </button>
           </div>
         </div>
-
-        {!canBuy && (
-          <p className="mt-4 rounded-2xl border border-saffron/30 bg-saffron-100/60 px-4 py-3 text-xs font-medium text-forest">
-            {t("loginToOrderHint")}
-          </p>
-        )}
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-[11px] text-muted">
           <span className="inline-flex items-center gap-1.5">

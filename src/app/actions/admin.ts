@@ -9,6 +9,16 @@ import { ORDER_STATUSES } from "@/lib/site";
 
 export type ProductState = { error?: string };
 
+const BADGE_AUTO = "__AUTO__";
+const BADGE_HIDE = "__HIDE__";
+
+function readDiscountBadge(formData: FormData) {
+  const raw = String(formData.get("discountBadge") ?? BADGE_AUTO).trim();
+  if (!raw || raw === BADGE_AUTO) return null;
+  if (raw === BADGE_HIDE) return "";
+  return raw.slice(0, 40);
+}
+
 type VariantInput = {
   id?: string;
   label: string;
@@ -78,7 +88,8 @@ export async function saveProductAction(_previous: ProductState, formData: FormD
   const descriptionUr = String(formData.get("descriptionUr") ?? "").trim() || description;
   const categoryId = String(formData.get("categoryId") ?? "").trim();
   const emoji = String(formData.get("emoji") ?? "").trim() || "🧴";
-  const imageUrl = String(formData.get("imageUrl") ?? "").trim() || null;
+  const imageUrlInput = String(formData.get("imageUrl") ?? "").trim();
+  const discountBadge = readDiscountBadge(formData);
   const isFeatured = formData.get("isFeatured") === "on";
   const isActive = formData.get("isActive") === "on";
   const variants = readVariants(formData);
@@ -87,6 +98,20 @@ export async function saveProductAction(_previous: ProductState, formData: FormD
   if (!categoryId) return { error: "Please choose a category." };
   if (description.length < 10) return { error: "Description must be at least 10 characters." };
   if (variants.length === 0) return { error: "Add at least one size/variant." };
+
+  let imageUrl: string | null = null;
+  if (imageUrlInput) {
+    if (imageUrlInput.startsWith("data:image/")) {
+      if (imageUrlInput.length > 2_800_000) {
+        return { error: "Uploaded image is too large. Please choose a smaller image." };
+      }
+      imageUrl = imageUrlInput;
+    } else if (/^https?:\/\//i.test(imageUrlInput) || imageUrlInput.startsWith("/")) {
+      imageUrl = imageUrlInput.slice(0, 2000);
+    } else {
+      return { error: "Image URL must start with http://, https:// or /." };
+    }
+  }
 
   const category = await prisma.category.findUnique({ where: { id: categoryId } });
   if (!category) return { error: "That category no longer exists." };
@@ -108,6 +133,7 @@ export async function saveProductAction(_previous: ProductState, formData: FormD
           categoryId,
           emoji,
           imageUrl,
+          discountBadge,
           isFeatured,
           isActive,
         },
@@ -163,6 +189,7 @@ export async function saveProductAction(_previous: ProductState, formData: FormD
           categoryId,
           emoji,
           imageUrl,
+          discountBadge,
           isFeatured,
           isActive,
           variants: {
@@ -337,4 +364,25 @@ export async function toggleBranchAction(formData: FormData) {
   }
   revalidatePath("/admin/branches");
   redirect("/admin/branches");
+}
+
+export async function savePaymentSettingsAction(formData: FormData) {
+  await requireAdmin();
+  const easypaisaName = String(formData.get("easypaisaName") ?? "").trim();
+  const easypaisaPhone = String(formData.get("easypaisaPhone") ?? "").trim();
+  const jazzcashName = String(formData.get("jazzcashName") ?? "").trim();
+  const jazzcashPhone = String(formData.get("jazzcashPhone") ?? "").trim();
+
+  if ((easypaisaPhone && !easypaisaName) || (jazzcashPhone && !jazzcashName)) {
+    redirect("/admin/payments?error=Add+the+account+name+for+each+payment+number");
+  }
+
+  await prisma.paymentSettings.upsert({
+    where: { id: "default" },
+    create: { id: "default", easypaisaName, easypaisaPhone, jazzcashName, jazzcashPhone },
+    update: { easypaisaName, easypaisaPhone, jazzcashName, jazzcashPhone },
+  });
+  revalidatePath("/checkout");
+  revalidatePath("/admin/payments");
+  redirect("/admin/payments?saved=1");
 }

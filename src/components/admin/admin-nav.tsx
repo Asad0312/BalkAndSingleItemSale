@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Building2,
+  CreditCard,
   ExternalLink,
   LayoutDashboard,
   LogOut,
@@ -27,6 +28,7 @@ const links = [
   { href: "/admin/wholesale", label: "Wholesale", icon: Users },
   { href: "/admin/customers", label: "Customers", icon: UserRound },
   { href: "/admin/branches", label: "Branches", icon: Building2 },
+  { href: "/admin/payments", label: "Payments", icon: CreditCard },
 ];
 
 export function AdminNav({ userName, pendingWholesale = 0 }: { userName: string; pendingWholesale?: number }) {
@@ -103,7 +105,7 @@ export function AdminNav({ userName, pendingWholesale = 0 }: { userName: string;
 
   return (
     <>
-      <aside className="fixed inset-y-0 start-0 z-40 hidden w-60 flex-col bg-forest p-4 lg:flex">{nav}</aside>
+      <aside className="fixed inset-y-0 start-0 z-40 hidden w-60 flex-col bg-deep p-4 lg:flex">{nav}</aside>
 
       <div className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-line bg-paper px-4 py-3 lg:hidden">
         <Link href="/admin" className="flex items-center gap-2">
@@ -123,7 +125,7 @@ export function AdminNav({ userName, pendingWholesale = 0 }: { userName: string;
       </div>
 
       {open && (
-        <aside className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-forest p-4 lg:hidden">
+        <aside className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-deep p-4 lg:hidden">
           <button
             type="button"
             onClick={() => setOpen(false)}

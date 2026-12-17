@@ -24,6 +24,12 @@ export const metadata: Metadata = { title: "Order details" };
 
 const TIMELINE = ["PENDING", "CONFIRMED", "READY", "COMPLETED"] as const;
 
+function paymentMethodLabel(method: string) {
+  if (method === "EASYPAISA") return "EasyPaisa";
+  if (method === "JAZZCASH") return "JazzCash";
+  return "Cash";
+}
+
 export default async function OrderPage({ params }: { params: Promise<{ orderNo: string }> }) {
   const { orderNo } = await params;
   const [locale, order] = await Promise.all([
@@ -111,6 +117,7 @@ export default async function OrderPage({ params }: { params: Promise<{ orderNo:
               </p>
               <p className="mt-2 text-sm font-semibold text-ink">{order.pickupBranch}</p>
               <p className="mt-1 text-xs text-muted">{t(locale, "payAtPickup")}</p>
+              {(order.address || order.city) && <p className="mt-2 border-t border-line pt-2 text-xs text-ink">{order.address}{order.address ? ", " : ""}{order.city}</p>}
             </div>
             <div className="rounded-2xl border border-line bg-cream p-4">
               <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">
@@ -118,6 +125,12 @@ export default async function OrderPage({ params }: { params: Promise<{ orderNo:
               </p>
               <p className="mt-2 text-sm font-semibold text-ink">{order.customerName}</p>
               <p className="mt-1 text-xs text-muted" dir="ltr">{order.phone}</p>
+            </div>
+            <div className="rounded-2xl border border-line bg-cream p-4 sm:col-span-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted">{t(locale, "paymentInfo")}</p>
+              <p className="mt-2 text-sm font-semibold text-ink">{paymentMethodLabel(order.paymentMethod)}</p>
+              {order.paymentReference && <p className="mt-1 text-xs text-muted">Transaction ID: {order.paymentReference}</p>}
+              {order.paymentMethod !== "CASH" && <p className="mt-1 text-xs text-muted">Payment confirmation is pending store verification.</p>}
             </div>
           </div>
 

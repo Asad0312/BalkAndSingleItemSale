@@ -1,9 +1,13 @@
 import { copyFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient } from "@/generated/prisma";
 
-const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+const PRISMA_CLIENT_VERSION = "payment-settings-v1";
+const globalForPrisma = globalThis as unknown as {
+  prisma?: PrismaClient;
+  prismaClientVersion?: string;
+};
 
 function demoDatabaseUrl() {
   const target = path.join(tmpdir(), "bulkly-demo.db");
@@ -43,6 +47,11 @@ function resolveDatasourceUrl() {
 
 const datasourceUrl = resolveDatasourceUrl();
 
+if (globalForPrisma.prisma && globalForPrisma.prismaClientVersion !== PRISMA_CLIENT_VERSION) {
+  void globalForPrisma.prisma.$disconnect().catch(() => undefined);
+  globalForPrisma.prisma = undefined;
+}
+
 export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
@@ -52,4 +61,5 @@ export const prisma =
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;
+  globalForPrisma.prismaClientVersion = PRISMA_CLIENT_VERSION;
 }

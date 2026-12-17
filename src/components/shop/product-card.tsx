@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useI18n } from "@/components/providers/locale-provider";
 import { localizedName } from "@/lib/i18n";
-import { formatRs, savingsPercent } from "@/lib/pricing";
+import { formatRs, resolveDiscountBadge, savingsPercent } from "@/lib/pricing";
 import { ProductArt } from "@/components/shop/product-art";
 import { WishlistButton } from "@/components/shop/wishlist-button";
 
@@ -24,6 +24,7 @@ export type CardProduct = {
   slug: string;
   emoji: string;
   imageUrl: string | null;
+  discountBadge: string | null;
   category: { name: string; nameUr: string };
   variants: CardVariant[];
 };
@@ -36,6 +37,7 @@ export function ProductCard({ product }: { product: CardProduct }) {
 
   const categoryName = localizedName(product.category, locale);
   const discount = savingsPercent(primary);
+  const badge = resolveDiscountBadge(product.discountBadge, product.variants);
   const inStock = variants.some((variant) => variant.stock > 0);
 
   return (
@@ -53,8 +55,10 @@ export function ProductCard({ product }: { product: CardProduct }) {
           emojiClassName="transition duration-500 group-hover:scale-110"
         />
         <div className="absolute left-3 top-3 z-20 flex flex-col gap-1.5">
-          {discount > 0 && (
-            <span className="badge bg-forest text-cream">{t("savePercent", { percent: discount })}</span>
+          {badge && (
+            <span className="badge bg-forest text-cream">
+              {badge.kind === "custom" ? badge.text : t("savePercent", { percent: badge.percent })}
+            </span>
           )}
           {!inStock && <span className="badge bg-rose text-white">{t("outOfStock")}</span>}
         </div>

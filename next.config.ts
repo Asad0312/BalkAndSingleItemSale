@@ -1,6 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    serverActions: {
+      // Product images are compressed client-side, then stored as data URLs.
+      bodySizeLimit: "4mb",
+    },
+  },
   images: {
     remotePatterns: [{ protocol: "https", hostname: "**" }],
   },

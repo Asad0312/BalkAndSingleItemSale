@@ -23,6 +23,12 @@ export function whatsappLink(message: string) {
   return `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(message)}`;
 }
 
+export function whatsappCustomerLink(phone: string, message: string) {
+  const digits = phone.replace(/\D/g, "");
+  const international = digits.startsWith("0") ? `92${digits.slice(1)}` : digits;
+  return `https://wa.me/${international}?text=${encodeURIComponent(message)}`;
+}
+
 export const ORDER_STATUSES = [
   "PENDING",
   "CONFIRMED",

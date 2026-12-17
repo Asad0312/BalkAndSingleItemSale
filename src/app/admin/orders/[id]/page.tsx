@@ -4,10 +4,16 @@ import { ArrowLeft, MapPin, MessageCircle, Phone, User } from "lucide-react";
 import { updateOrderStatusAction } from "@/app/actions/admin";
 import { prisma } from "@/lib/prisma";
 import { formatRs } from "@/lib/pricing";
-import { ORDER_STATUSES, STATUS_STYLES, whatsappLink } from "@/lib/site";
+import { ORDER_STATUSES, STATUS_STYLES, whatsappCustomerLink } from "@/lib/site";
 import { cn, formatDateTime } from "@/lib/utils";
 
 export const metadata = { title: "Order detail" };
+
+function paymentMethodLabel(method: string) {
+  if (method === "EASYPAISA") return "EasyPaisa";
+  if (method === "JAZZCASH") return "JazzCash";
+  return "Cash";
+}
 
 export default async function AdminOrderDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -51,7 +57,7 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
             </div>
             <dl className="mt-4 ms-auto max-w-xs space-y-2 text-xs">
               <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd className="font-semibold text-ink">{formatRs(order.subtotal)}</dd></div>
-              <div className="flex justify-between"><dt className="text-muted">Pickup</dt><dd className="font-semibold text-leaf">Free</dd></div>
+              <div className="flex justify-between"><dt className="text-muted">Delivery / pickup</dt><dd className="font-semibold text-leaf">Confirm with customer</dd></div>
               <div className="flex justify-between border-t border-line pt-2"><dt className="font-bold text-ink">Total</dt><dd className="font-display text-lg font-bold text-ink">{formatRs(order.total)}</dd></div>
             </dl>
           </section>
@@ -74,8 +80,16 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
                 {order.email && <dd className="mt-0.5 text-[10px] text-muted" dir="ltr">{order.email}</dd>}
               </div>
               <div className="rounded-2xl bg-cream p-3 sm:col-span-2">
-                <dt className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted"><MapPin className="h-3.5 w-3.5" /> Pickup branch</dt>
+                <dt className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted"><MapPin className="h-3.5 w-3.5" /> Delivery address</dt>
+                <dd className="mt-1 font-semibold text-ink">{order.address}{order.address ? ", " : ""}{order.city}</dd>
+                <dt className="mt-3 text-[10px] font-bold uppercase tracking-wider text-muted">Pickup branch</dt>
                 <dd className="mt-1 font-semibold text-ink">{order.pickupBranch}</dd>
+              </div>
+              <div className="rounded-2xl bg-cream p-3 sm:col-span-2">
+                <dt className="text-[10px] font-bold uppercase tracking-wider text-muted">Payment method</dt>
+                <dd className="mt-1 font-semibold text-ink">{paymentMethodLabel(order.paymentMethod)}</dd>
+                {order.paymentReference && <dd className="mt-1 text-xs text-muted">Transaction ID: <span className="font-semibold text-ink">{order.paymentReference}</span></dd>}
+                {order.paymentMethod !== "CASH" && <dd className="mt-1 text-[10px] text-muted">Mobile wallet payment ko order confirm karne se pehle verify karein.</dd>}
               </div>
               {order.note && (
                 <div className="rounded-2xl bg-saffron-100/60 p-3 sm:col-span-2">
@@ -85,13 +99,23 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
               )}
             </dl>
             <a
-              href={whatsappLink(`Salam ${order.customerName}! About your order ${order.orderNo}:`)}
+              href={whatsappCustomerLink(order.phone, `Salam ${order.customerName}! About your order ${order.orderNo}:`)}
               target="_blank"
               rel="noreferrer"
               className="btn-outline mt-4 text-xs"
             >
               <MessageCircle className="h-4 w-4" /> WhatsApp customer
             </a>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {[
+                ["Order confirmation", `Salam ${order.customerName}! Aapka order ${order.orderNo} confirm ho gaya hai.`],
+                ["Order completed", `Salam ${order.customerName}! Aapka order ${order.orderNo} complete ho gaya hai.`],
+              ].map(([label, message]) => (
+                <a key={label} href={whatsappCustomerLink(order.phone, message)} target="_blank" rel="noreferrer" className="btn-outline justify-center text-[11px]">
+                  <MessageCircle className="h-3.5 w-3.5" /> {label}
+                </a>
+              ))}
+            </div>
           </section>
         </div>
 

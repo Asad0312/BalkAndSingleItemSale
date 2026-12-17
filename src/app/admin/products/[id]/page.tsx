@@ -45,6 +45,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
           categoryId: product.categoryId,
           emoji: product.emoji,
           imageUrl: product.imageUrl,
+          discountBadge: product.discountBadge,
           isFeatured: product.isFeatured,
           isActive: product.isActive,
           variants: product.variants.map((variant) => ({

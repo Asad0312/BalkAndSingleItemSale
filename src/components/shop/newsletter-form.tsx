@@ -23,6 +23,9 @@ export function NewsletterForm() {
         type="email"
         required
         placeholder={t("newsletterPlaceholder")}
+        // Browser extensions (password managers, translators, etc.) sometimes
+        // inject extra attributes like data-has-listeners before hydration.
+        suppressHydrationWarning
         className="h-11 min-w-0 flex-1 rounded-full border border-white/15 bg-white/10 px-4 text-sm text-cream outline-none placeholder:text-cream/50 focus:border-saffron/60"
       />
       <button type="submit" className="btn-saffron h-11 shrink-0 px-5 text-xs">

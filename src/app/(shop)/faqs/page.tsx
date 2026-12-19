@@ -15,13 +15,13 @@ export default async function FaqsPage() {
 
   const groups: Group[] = [
     {
-      title: ur ? "آرڈر اور پک اپ" : "Orders & pickup",
+      title: ur ? "آرڈر، پک اپ اور ڈیلیوری" : "Orders, pickup & delivery",
       items: [
         {
           q: ur ? "ادائیگی کیسے ہوتی ہے؟" : "How do I pay?",
           a: ur
-            ? "فی الحال صرف پک اپ دستیاب ہے۔ آرڈر آن لائن کریں، برانچ سے وصولی کے وقت نقد یا کارڈ سے ادائیگی کریں۔"
-            : "Pickup only for now. Place the order online, then pay cash or card at the branch when you collect it.",
+            ? "برانچ پک اپ پر نقد، ڈیلیوری کے وقت نقد، یا چیک آؤٹ پر دستیاب ہوں تو EasyPaisa/JazzCash سے ادائیگی کریں۔"
+            : "Pay cash at branch pickup, cash on delivery, or use EasyPaisa/JazzCash if those options are enabled at checkout.",
         },
         {
           q: ur ? "آرڈر کتنی دیر میں تیار ہوتا ہے؟" : "How long does an order take?",
@@ -32,8 +32,8 @@ export default async function FaqsPage() {
         {
           q: ur ? "کیا ڈیلیوری دستیاب ہے؟" : "Is delivery available?",
           a: ur
-            ? "ابھی نہیں — فی الحال صرف برانچ پک اپ۔ ڈیلیوری جلد شامل کی جا رہی ہے، اسٹاک اور شہر کے حساب سے۔"
-            : "Not yet — pickup only for now. Delivery is being added soon, depending on stock and city.",
+            ? "جی ہاں — چیک آؤٹ پر ہوم ڈیلیوری چنیں اور اپنا پتہ اور شہر لکھیں۔ ڈیلیوری چارجز بھیجنے سے پہلے واٹس ایپ پر کنفرم کیے جائیں گے۔"
+            : "Yes — choose home delivery at checkout and enter your address and city. Delivery charges are confirmed on WhatsApp before dispatch.",
         },
         {
           q: ur ? "آرڈر ٹریک کیسے کروں؟" : "How do I track my order?",

@@ -111,7 +111,7 @@ export function Footer({ locale, categories }: { locale: Locale; categories: Foo
             </li>
           </ul>
           <div className="mt-5 rounded-2xl border border-white/10 bg-white/5 p-3 text-xs text-cream/60">
-            {t(locale, "pickupOnly")} · {t(locale, "free")} — Lahore · Karachi · Islamabad
+            {t(locale, "footerFulfillment")}
           </div>
         </div>
       </div>

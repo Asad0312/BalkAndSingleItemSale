@@ -51,7 +51,7 @@ export default async function AdminOrdersPage({
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-leaf">Operations</p>
           <h1 className="mt-1 font-display text-3xl font-bold text-ink">Orders</h1>
-          <p className="mt-1 text-sm text-muted">Confirm, pack and complete pickup orders.</p>
+          <p className="mt-1 text-sm text-muted">Confirm, pack and complete delivery or pickup orders.</p>
         </div>
         <form className="flex gap-2">
           {status && <input type="hidden" name="status" value={status} />}

@@ -5,6 +5,7 @@ import { getCurrentUser, hasWholesaleRate } from "@/lib/auth";
 import { effectiveUnitPrice } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
 import { newOrderNo } from "@/lib/utils";
+import { HOME_DELIVERY_LABEL } from "@/lib/site";
 
 export type PlaceOrderItem = { variantId: string; qty: number };
 
@@ -35,7 +36,8 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrd
     const email = String(input.email ?? "").trim();
     const note = String(input.note ?? "").trim();
     const paymentMethod = ["CASH", "EASYPAISA", "JAZZCASH"].includes(input.paymentMethod) ? input.paymentMethod : "CASH";
-    const paymentReference = String(input.paymentReference ?? "").trim();
+    const paymentReference = paymentMethod === "CASH" ? "" : String(input.paymentReference ?? "").trim();
+    const fulfillment = input.fulfillment === "PICKUP" ? "PICKUP" : "DELIVERY";
 
     if (customerName.length < 2) {
       return { ok: false, error: "Please enter your full name." };
@@ -43,14 +45,13 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrd
     if (!/^[0-9+\-\s()]{7,20}$/.test(phone)) {
       return { ok: false, error: "Please enter a valid phone number." };
     }
-    if (address.length < 5 || city.length < 2) {
-      return { ok: false, error: "Please enter your complete address and city." };
+    if (fulfillment === "DELIVERY" && (address.length < 5 || city.length < 2)) {
+      return { ok: false, error: "Please enter your complete delivery address and city." };
     }
     if (!Array.isArray(input.items) || input.items.length === 0) {
       return { ok: false, error: "Your cart is empty." };
     }
 
-    const fulfillment = input.fulfillment === "PICKUP" ? "PICKUP" : "DELIVERY";
     const branch = fulfillment === "PICKUP" ? await prisma.branch.findFirst({
       where: { id: input.branchId, isActive: true },
     }) : null;
@@ -142,11 +143,11 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrd
           customerName,
           phone,
           email: email || null,
-          address,
-          city,
+          address: fulfillment === "PICKUP" ? "" : address,
+          city: fulfillment === "PICKUP" ? "" : city,
           paymentMethod,
           paymentReference: paymentReference || null,
-          pickupBranch: branch ? `${branch.name}, ${branch.address}` : "Home delivery",
+          pickupBranch: branch ? `${branch.name}, ${branch.address}` : HOME_DELIVERY_LABEL,
           note: note || null,
           subtotal,
           total: subtotal,

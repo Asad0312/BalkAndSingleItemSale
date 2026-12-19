@@ -177,7 +177,7 @@ export default function CartPage() {
               </Link>
 
               <p className="mt-3 text-center text-[10px] leading-relaxed text-muted">
-                {t("payAtPickup")} · {t("cartPickupText")}
+                {t("cartNote")}
               </p>
             </div>
 

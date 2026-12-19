@@ -34,7 +34,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2c388c",
+  themeColor: "#0a8ce0",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

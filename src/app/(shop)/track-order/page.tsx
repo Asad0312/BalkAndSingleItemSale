@@ -7,7 +7,7 @@ import {
   Search,
   Truck,
 } from "lucide-react";
-import { STATUS_STYLES } from "@/lib/site";
+import { HOME_DELIVERY_LABEL, STATUS_STYLES } from "@/lib/site";
 import { statusLabel, t } from "@/lib/i18n";
 import { getLocale } from "@/lib/locale";
 import { prisma } from "@/lib/prisma";
@@ -39,8 +39,16 @@ export default async function TrackOrderPage({
       })
     : null;
 
+  const phoneDigits = digits(phone);
   const order =
-    found && (!phone || digits(found.phone).endsWith(digits(phone).slice(-10))) ? found : null;
+    found && phoneDigits.length >= 7 && digits(found.phone).endsWith(phoneDigits.slice(-10))
+      ? found
+      : null;
+
+  const isDelivery = order?.pickupBranch === HOME_DELIVERY_LABEL;
+  const deliveryAddress = order
+    ? `${order.address}${order.city ? `, ${order.city}` : ""}`.replace(/^,\s*/, "")
+    : "";
 
   return (
     <div className="container-x py-10 lg:py-16">
@@ -77,6 +85,7 @@ export default async function TrackOrderPage({
                 className="input"
                 dir="ltr"
                 inputMode="tel"
+                required
               />
             </div>
           </div>
@@ -113,10 +122,11 @@ export default async function TrackOrderPage({
             <div className="grid gap-4 p-5 sm:grid-cols-2">
               <div className="rounded-2xl bg-cream p-4">
                 <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted">
-                  <MapPin className="h-3.5 w-3.5 text-leaf" /> {t(locale, "pickupBranch")}
+                  <MapPin className="h-3.5 w-3.5 text-leaf" /> {isDelivery ? t(locale, "deliveryAddress") : t(locale, "pickupBranch")}
                 </p>
-                <p className="mt-1.5 text-sm font-semibold text-ink">{order.pickupBranch}</p>
-                {(order.address || order.city) && <p className="mt-1 text-xs text-muted">{order.address}{order.address ? ", " : ""}{order.city}</p>}
+                <p className="mt-1.5 text-sm font-semibold text-ink">{isDelivery ? deliveryAddress : order.pickupBranch}</p>
+                {!isDelivery && (order.address || order.city) && <p className="mt-1 text-xs text-muted">{order.address}{order.address ? ", " : ""}{order.city}</p>}
+                {isDelivery && <p className="mt-1 text-xs text-muted">{t(locale, "homeDelivery")}</p>}
               </div>
               <div className="rounded-2xl bg-cream p-4">
                 <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted">

@@ -77,7 +77,7 @@ export default async function WholesalePage() {
               {[
                 { value: "1", label: locale === "ur" ? "عدد سے" : "piece minimum" },
                 { value: "24h", label: locale === "ur" ? "پیکنگ" : "packing" },
-                { value: "3", label: locale === "ur" ? "پک اپ شہر" : "pickup cities" },
+                { value: "3", label: locale === "ur" ? "شہر" : "cities served" },
               ].map((stat) => (
                 <div key={stat.label}>
                   <dd className="font-display text-2xl font-bold text-saffron">{stat.value}</dd>

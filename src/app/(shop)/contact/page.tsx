@@ -31,8 +31,8 @@ export default async function ContactPage() {
         </h1>
         <p className="mt-2 text-sm text-muted">
           {ur
-            ? "اسٹاک، ہول سیل ریٹ یا پک اپ کے بارے میں کوئی بھی سوال — واٹس ایپ سب سے تیز ہے۔"
-            : "Stock, wholesale rates or pickup questions — WhatsApp is the fastest way to reach us."}
+            ? "اسٹاک، ہول سیل ریٹ، پک اپ یا ڈیلیوری کے بارے میں کوئی بھی سوال — واٹس ایپ سب سے تیز ہے۔"
+            : "Stock, wholesale rates, pickup or delivery questions — WhatsApp is the fastest way to reach us."}
         </p>
       </div>
 
@@ -108,8 +108,8 @@ export default async function ContactPage() {
             <h2 className="mt-4 font-display text-xl font-bold">{ur ? "واٹس ایپ پر آرڈر کریں" : "Order on WhatsApp"}</h2>
             <p className="mt-2 text-xs leading-relaxed text-cream/65">
               {ur
-                ? "اگر ویب سائٹ پر آرڈر کرنا مشکل ہو تو اپنی فہرست اور مقدار واٹس ایپ پر بھیج دیں۔ ہم ریٹ اور اسٹاک کی تصدیق کر کے پیک کر دیں گے۔"
-                : "If ordering online is not convenient, send your list and quantities on WhatsApp. We confirm rates, stock and pack it for pickup."}
+                ? "اگر ویب سائٹ پر آرڈر کرنا مشکل ہو تو اپنی فہرست اور مقدار واٹس ایپ پر بھیج دیں۔ ہم ریٹ اور اسٹاک کی تصدیق کر کے پک اپ یا ڈیلیوری کا انتظام کر لیں گے۔"
+                : "If ordering online is not convenient, send your list and quantities on WhatsApp. We confirm rates, stock and arrange pickup or delivery."}
             </p>
             <a
               href={whatsappLink("Salam! I want to place an order. Here is my list:")}

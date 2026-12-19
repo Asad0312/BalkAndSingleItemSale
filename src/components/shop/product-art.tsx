@@ -1,12 +1,12 @@
 import { cn } from "@/lib/utils";
 
 const palettes = [
-  "from-[#e8edfa] via-white to-[#fbf4e2]",
-  "from-[#eaf1fa] via-[#fffdf7] to-[#f7eccf]",
-  "from-[#e5e9f8] via-white to-[#f8f1df]",
-  "from-[#eef3fb] via-[#fffdf7] to-[#f5e8c8]",
-  "from-[#e8edfa] via-[#fffdf7] to-[#f6edda]",
-  "from-[#e3edf7] via-white to-[#fbf4e2]",
+  "from-[#e3f3fd] via-white to-[#fdf5dc]",
+  "from-[#e9f6fe] via-[#fffdf7] to-[#fbeec4]",
+  "from-[#dff0fc] via-white to-[#fbf0cd]",
+  "from-[#e8f5fe] via-[#fffdf7] to-[#f8e8b5]",
+  "from-[#e3f3fd] via-[#fffdf7] to-[#f9edc6]",
+  "from-[#e1f3fb] via-white to-[#fdf5dc]",
 ];
 
 function hashIndex(input: string) {
@@ -49,7 +49,7 @@ export function ProductArt({
       <div className="absolute h-[58%] w-[58%] rounded-full border border-forest/10" />
       <div className="absolute h-[76%] w-[76%] rounded-full border border-forest/[0.06]" />
       <span
-        className={cn("relative select-none text-6xl drop-shadow-[0_12px_18px_rgba(44,56,140,0.2)]", emojiClassName)}
+        className={cn("relative select-none text-6xl drop-shadow-[0_12px_18px_rgba(10,140,224,0.25)]", emojiClassName)}
         role="img"
         aria-label={name}
       >

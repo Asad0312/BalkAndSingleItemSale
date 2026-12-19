@@ -4,7 +4,7 @@ import { ArrowLeft, MapPin, MessageCircle, Phone, User } from "lucide-react";
 import { updateOrderStatusAction } from "@/app/actions/admin";
 import { prisma } from "@/lib/prisma";
 import { formatRs } from "@/lib/pricing";
-import { ORDER_STATUSES, STATUS_STYLES, whatsappCustomerLink } from "@/lib/site";
+import { HOME_DELIVERY_LABEL, ORDER_STATUSES, STATUS_STYLES, whatsappCustomerLink } from "@/lib/site";
 import { cn, formatDateTime } from "@/lib/utils";
 
 export const metadata = { title: "Order detail" };
@@ -23,6 +23,8 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
   });
 
   if (!order) notFound();
+
+  const isDelivery = order.pickupBranch === HOME_DELIVERY_LABEL;
 
   return (
     <div className="space-y-5">
@@ -80,9 +82,13 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
                 {order.email && <dd className="mt-0.5 text-[10px] text-muted" dir="ltr">{order.email}</dd>}
               </div>
               <div className="rounded-2xl bg-cream p-3 sm:col-span-2">
-                <dt className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted"><MapPin className="h-3.5 w-3.5" /> Delivery address</dt>
-                <dd className="mt-1 font-semibold text-ink">{order.address}{order.address ? ", " : ""}{order.city}</dd>
-                <dt className="mt-3 text-[10px] font-bold uppercase tracking-wider text-muted">Pickup branch</dt>
+                {isDelivery && (
+                  <>
+                    <dt className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted"><MapPin className="h-3.5 w-3.5" /> Delivery address</dt>
+                    <dd className="mt-1 font-semibold text-ink">{(order.address || order.city) ? `${order.address}${order.address ? ", " : ""}${order.city}` : "—"}</dd>
+                  </>
+                )}
+                <dt className={cn("text-[10px] font-bold uppercase tracking-wider text-muted", isDelivery && "mt-3")}>{isDelivery ? "Fulfillment" : "Pickup branch"}</dt>
                 <dd className="mt-1 font-semibold text-ink">{order.pickupBranch}</dd>
               </div>
               <div className="rounded-2xl bg-cream p-3 sm:col-span-2">

@@ -78,12 +78,12 @@ export default async function HomePage() {
   ];
 
   const categoryTones = [
-    "bg-[#e8edfa]",
-    "bg-[#fbf4e2]",
-    "bg-[#eaf1fa]",
-    "bg-[#f5e8c8]",
-    "bg-[#e3e8f8]",
-    "bg-[#f8f1df]",
+    "bg-[#e3f3fd]",
+    "bg-[#fdf5dc]",
+    "bg-[#e9f6fe]",
+    "bg-[#f9e9b8]",
+    "bg-[#dceffc]",
+    "bg-[#fbf0cd]",
   ];
 
   return (

@@ -46,8 +46,8 @@ export default async function AdminDashboard() {
   const stats = [
     { label: "Revenue (paid pipeline)", value: formatRs(revenueAgg._sum.total ?? 0), icon: CircleDollarSign, tone: "bg-leaf-100 text-forest" },
     { label: "Orders", value: String(orderCount), icon: ShoppingCart, tone: "bg-saffron-100 text-forest" },
-    { label: "Products", value: `${productCount} · ${totalVariants} sizes`, icon: Package, tone: "bg-[#e8eef7] text-[#31527f]" },
-    { label: "Customers", value: String(customerCount), icon: Users, tone: "bg-[#fbf4e2] text-[#2c388c]" },
+    { label: "Products", value: `${productCount} · ${totalVariants} sizes`, icon: Package, tone: "bg-[#e3f3fd] text-[#1a4b9c]" },
+    { label: "Customers", value: String(customerCount), icon: Users, tone: "bg-[#fdf5dc] text-[#0a79cb]" },
   ];
 
   return (
@@ -85,7 +85,7 @@ export default async function AdminDashboard() {
           <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
             <div>
               <h2 className="font-display text-lg font-bold text-ink">Recent orders</h2>
-              <p className="text-[11px] text-muted">Latest activity across pickup branches.</p>
+              <p className="text-[11px] text-muted">Latest activity across branches and deliveries.</p>
             </div>
             <Link href="/admin/orders" className="inline-flex items-center gap-1 text-xs font-bold text-forest hover:underline">
               View all <ArrowRight className="h-3.5 w-3.5" />

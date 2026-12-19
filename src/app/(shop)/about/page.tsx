@@ -115,7 +115,7 @@ export default async function AboutPage() {
 
       <section className="container-x py-14">
         <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
-          <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#e8edfa] via-white to-[#fbf4e2] p-8">
+          <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#e3f3fd] via-white to-[#fdf5dc] p-8">
             <div className="dot-grid absolute inset-0 opacity-40" />
             <div className="relative flex flex-col items-center text-center">
               <span className="text-8xl" role="img" aria-label="Fragrance">🌿</span>

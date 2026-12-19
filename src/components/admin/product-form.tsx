@@ -262,11 +262,11 @@ export function ProductForm({
 
             <div className="mt-4 flex flex-wrap gap-5">
               <label className="flex items-center gap-2 text-xs font-semibold text-ink">
-                <input type="checkbox" name="isActive" defaultChecked={product?.isActive ?? true} className="h-4 w-4 accent-[#2c388c]" />
+                <input type="checkbox" name="isActive" defaultChecked={product?.isActive ?? true} className="h-4 w-4 accent-[#0a79cb]" />
                 Active (visible in shop)
               </label>
               <label className="flex items-center gap-2 text-xs font-semibold text-ink">
-                <input type="checkbox" name="isFeatured" defaultChecked={product?.isFeatured ?? false} className="h-4 w-4 accent-[#2c388c]" />
+                <input type="checkbox" name="isFeatured" defaultChecked={product?.isFeatured ?? false} className="h-4 w-4 accent-[#0a79cb]" />
                 Featured on home
               </label>
             </div>

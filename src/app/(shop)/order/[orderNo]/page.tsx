@@ -13,7 +13,7 @@ import {
   Truck,
 } from "lucide-react";
 import { PrintButton } from "@/components/shop/print-button";
-import { STATUS_STYLES, whatsappLink } from "@/lib/site";
+import { HOME_DELIVERY_LABEL, STATUS_STYLES, whatsappLink } from "@/lib/site";
 import { statusLabel, t } from "@/lib/i18n";
 import { getLocale } from "@/lib/locale";
 import { prisma } from "@/lib/prisma";
@@ -45,6 +45,8 @@ export default async function OrderPage({ params }: { params: Promise<{ orderNo:
   const activeIndex = TIMELINE.indexOf(order.status as (typeof TIMELINE)[number]);
   const cancelled = order.status === "CANCELLED";
   const totalWholesale = order.items.filter((item) => item.priceType === "WHOLESALE").length;
+  const isDelivery = order.pickupBranch === HOME_DELIVERY_LABEL;
+  const deliveryAddress = `${order.address}${order.city ? `, ${order.city}` : ""}`.replace(/^,\s*/, "");
 
   return (
     <div className="container-x py-8 lg:py-12">
@@ -113,11 +115,17 @@ export default async function OrderPage({ params }: { params: Promise<{ orderNo:
           <div className="mt-7 grid gap-4 sm:grid-cols-2">
             <div className="rounded-2xl border border-line bg-cream p-4">
               <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">
-                <MapPin className="h-3.5 w-3.5 text-leaf" /> {t(locale, "pickupBranch")}
+                <MapPin className="h-3.5 w-3.5 text-leaf" /> {isDelivery ? t(locale, "deliveryAddress") : t(locale, "pickupBranch")}
               </p>
-              <p className="mt-2 text-sm font-semibold text-ink">{order.pickupBranch}</p>
-              <p className="mt-1 text-xs text-muted">{t(locale, "payAtPickup")}</p>
-              {(order.address || order.city) && <p className="mt-2 border-t border-line pt-2 text-xs text-ink">{order.address}{order.address ? ", " : ""}{order.city}</p>}
+              <p className="mt-2 text-sm font-semibold text-ink">{isDelivery ? deliveryAddress : order.pickupBranch}</p>
+              {!isDelivery && (order.address || order.city) && <p className="mt-1 text-xs text-muted">{order.address}{order.address ? ", " : ""}{order.city}</p>}
+              <p className="mt-1 text-xs text-muted">
+                {isDelivery
+                  ? `${t(locale, "homeDelivery")} · ${order.paymentMethod === "CASH" ? t(locale, "cashOnDelivery") : paymentMethodLabel(order.paymentMethod)}`
+                  : order.paymentMethod === "CASH"
+                    ? t(locale, "payAtPickup")
+                    : paymentMethodLabel(order.paymentMethod)}
+              </p>
             </div>
             <div className="rounded-2xl border border-line bg-cream p-4">
               <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">
@@ -159,8 +167,8 @@ export default async function OrderPage({ params }: { params: Promise<{ orderNo:
                 <dd className="font-semibold text-ink">{formatRs(order.subtotal)}</dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="text-muted">{t(locale, "pickupInfo")}</dt>
-                <dd className="font-semibold text-leaf">{t(locale, "free")}</dd>
+                <dt className="text-muted">{isDelivery ? t(locale, "deliveryInfo") : t(locale, "pickupInfo")}</dt>
+                <dd className="font-semibold text-leaf">{isDelivery ? t(locale, "confirmOnWhatsApp") : t(locale, "free")}</dd>
               </div>
               <div className="flex items-center justify-between border-t border-line pt-2">
                 <dt className="font-bold text-ink">{t(locale, "total")}</dt>

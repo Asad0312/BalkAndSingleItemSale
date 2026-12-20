@@ -16,8 +16,15 @@ export async function getClientIp() {
     const store = await headers();
     const forwarded = store.get("x-forwarded-for");
     if (forwarded) {
-      const first = forwarded.split(",")[0]?.trim();
-      if (first) return first.slice(0, 64);
+      // Proxies append the address they saw, so the right-most entry is the
+      // one added by the trusted proxy closest to us. Using the first entry
+      // would let clients spoof their IP by sending their own header.
+      const parts = forwarded
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean);
+      const last = parts[parts.length - 1];
+      if (last) return last.slice(0, 64);
     }
     const real = store.get("x-real-ip");
     if (real) return real.trim().slice(0, 64);
@@ -107,6 +114,30 @@ export async function consumeRateLimit(
 export async function clearRateLimit(...keys: string[]) {
   if (keys.length === 0) return;
   await prisma.rateLimit.deleteMany({ where: { key: { in: keys } } }).catch(() => undefined);
+}
+
+/**
+ * Give back one reserved attempt (for example after a successful login) so
+ * legitimate sign-ins do not consume the failure quota. Never goes below 0.
+ */
+export async function releaseRateLimitHit(key: string) {
+  try {
+    const now = new Date();
+    await prisma.$transaction(async (tx) => {
+      const existing = await tx.rateLimit.findUnique({ where: { key } });
+      if (!existing || existing.resetAt <= now) return;
+      if (existing.count <= 1) {
+        await tx.rateLimit.deleteMany({ where: { key } });
+      } else {
+        await tx.rateLimit.update({
+          where: { key },
+          data: { count: { decrement: 1 } },
+        });
+      }
+    });
+  } catch {
+    // Best-effort; a failed refund must not block a valid login.
+  }
 }
 
 /** Best-effort cleanup of expired buckets. Safe to call fire-and-forget. */

@@ -19,6 +19,8 @@ prisma/demo-build.db
 prisma/demo-build.db-journal
 prisma/demo-build.db-wal
 prisma/demo-build.db-shm
+prisma/auth-secret.txt
 .DS_Store
 Thumbs.db
 next-env.d.ts
+*.tsbuildinfo

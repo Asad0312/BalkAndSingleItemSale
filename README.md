@@ -2,7 +2,7 @@
 
 A complete retail + wholesale storefront built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS v4**, **Prisma 6** and **SQLite** (swap to Postgres in minutes).
 
-Customers can buy **one piece** at retail price or cross the quantity trigger and pay the **wholesale rate automatically** — in the same cart. Verified wholesale accounts get the wholesale rate on everything, even a single piece. Checkout is **pickup-only** for now, with the architecture ready for more payment/delivery methods.
+Customers can buy **one piece** at retail price or cross the quantity trigger and pay the **wholesale rate automatically** — in the same cart. Verified wholesale accounts get the wholesale rate on everything, even a single piece. Checkout supports home delivery and pickup branches, with pay-at-pickup / mobile wallet payment options.
 
 ---
 
@@ -39,9 +39,9 @@ Open http://localhost:3000
 
 SQLite files cannot be **persisted** on Vercel because serverless functions have a read-only filesystem that resets between requests. The repo therefore does **not** include `prisma/dev.db` or `.env`.
 
-### Production requirements
+### Recommended production setup
 
-SQLite is for local development only. Vercel production and preview builds **stop with an error** unless both are configured:
+For persistent production data, connect PostgreSQL and set a strong session secret:
 
 | Name | Value |
 | --- | --- |
@@ -50,7 +50,9 @@ SQLite is for local development only. Vercel production and preview builds **sto
 
 `POSTGRES_PRISMA_URL` and `POSTGRES_URL` are accepted as fallbacks for the database URL.
 
-For the first admin account, also add `ADMIN_EMAIL` and `ADMIN_PASSWORD` (8+ characters with a letter and a number) — or set them temporarily and run `npm run admin:create`. No demo or default accounts ship with the app, and the seed script deletes legacy demo accounts that used publicly documented passwords.
+For the first admin account, also add `ADMIN_EMAIL` and `ADMIN_PASSWORD` (8+ characters with a letter and a number) — or set them temporarily and run `npm run admin:create`. No demo or default accounts ship with the app, and the seed script removes legacy demo accounts from older databases.
+
+If PostgreSQL is not configured on Vercel, the build falls back to a **bundled SQLite catalogue in non-persistent demo mode** (no demo users or orders). Orders, accounts and rate-limit counters in that mode reset per server instance, so use it only for demos/previews — not real order taking.
 
 1. Add a hosted Postgres database (Neon, Supabase, or Vercel Postgres) and add the two variables above under **Vercel → Project → Settings → Environment Variables**.
 2. On the next Vercel build, `npm run build` automatically:
@@ -58,6 +60,8 @@ For the first admin account, also add `ADMIN_EMAIL` and `ADMIN_PASSWORD` (8+ cha
    - runs `prisma db push` to create the tables,
    - seeds the catalogue **only if the database is empty** (no demo users or orders),
    - creates the admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` if provided.
+
+When `AUTH_SECRET` is not set, the build generates a random per-deployment session secret bundled with the server functions, so no hardcoded fallback key is ever used in production. Set `AUTH_SECRET` explicitly to keep sessions valid across redeployments.
 
 After deploying, visit `/api/health` — it returns `{"ok":true,"database":"connected"}` when the database is reachable, without exposing counts or error details.
 
@@ -121,7 +125,7 @@ Prices are stored as integer PKR and **re-validated on the server** inside the o
 ```
 prisma/
   schema.prisma        # User, Category, Product, Variant, Order, OrderItem, Branch, Review
-  seed.ts              # categories, products/sizes, branches, reviews, env-based admin
+  seed.ts              # categories, products/sizes, branches, reviews, legacy cleanup, env-based admin
 src/
   app/
     (shop)/            # Storefront with header + footer
@@ -173,7 +177,8 @@ The schema intentionally uses `String` role/status fields instead of Prisma enum
 
 ## Production notes
 
-* Set a strong `AUTH_SECRET` in the environment (sessions are signed JWTs in an HttpOnly cookie).
-* Change the seeded admin password before going live.
+* Set a strong `AUTH_SECRET` in the environment (sessions are signed JWTs in an HttpOnly cookie); without it, each build generates a temporary deployment-scoped secret.
+* Never seed default admin logins in production: create the admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` with `npm run admin:create` (bcrypt cost 12).
+* Login, registration, checkout, review and wholesale actions are rate-limited and validate all input on the server. For multi-instance production, connect PostgreSQL so rate-limit counters and orders are shared and persistent.
 * Payment is "pay at pickup" by design. To add online payments, extend `placeOrderAction` and the `Payment` model/flow, and keep price validation server-side.
 * Product images are optional. Without an `imageUrl`, the UI renders a generated gradient/emoji `ProductArt` tile — no external image service required.

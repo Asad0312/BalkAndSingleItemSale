@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const product = await prisma.product.findUnique({ where: { slug } });
-  if (!product) return { title: "Product not found" };
+  if (!product || !product.isActive) return { title: "Product not found" };
   return {
     title: product.name,
     description: product.description.slice(0, 160),

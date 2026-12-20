@@ -337,23 +337,18 @@ const reviews = [
 ];
 
 /**
- * Remove old demo accounts that were seeded with publicly documented
- * passwords. Only deletes an account when its stored hash matches the known
- * demo password, so real users with the same email are never touched.
+ * Remove legacy demo accounts that were created by older seeds with publicly
+ * documented passwords. The passwords are intentionally not stored in the
+ * codebase; the old demo email addresses identify the rows to remove.
  */
 async function removeLegacyDemoAccounts() {
-  const legacy = [
-    { email: "bilal@bulkly.pk", password: "Demo@12345" },
-    { email: "sana@bulkly.pk", password: "Demo@12345" },
-    { email: "admin@bulkly.pk", password: "Admin@12345" },
-  ];
-  for (const demo of legacy) {
-    const account = await prisma.user.findUnique({ where: { email: demo.email } });
-    if (account && bcrypt.compareSync(demo.password, account.passwordHash)) {
-      await prisma.order.deleteMany({ where: { OR: [{ email: demo.email }, { userId: account.id }] } });
-      await prisma.user.delete({ where: { id: account.id } });
-      console.log(`Removed legacy demo account ${demo.email}`);
-    }
+  const legacyEmails = ["admin@bulkly.pk", "bilal@bulkly.pk", "sana@bulkly.pk"];
+  for (const email of legacyEmails) {
+    const account = await prisma.user.findUnique({ where: { email } });
+    if (!account) continue;
+    await prisma.order.deleteMany({ where: { OR: [{ email }, { userId: account.id }] } });
+    await prisma.user.delete({ where: { id: account.id } });
+    console.log(`Removed legacy demo account ${email}`);
   }
 }
 
@@ -385,16 +380,25 @@ async function ensureEnvAdmin() {
   }
 
   const existing = await prisma.user.findUnique({ where: { email } });
+  const name = (process.env.ADMIN_NAME ?? "").trim().slice(0, 80) || "Store Admin";
+  const phone = (process.env.ADMIN_PHONE ?? "").trim().slice(0, 30) || null;
   if (existing) {
-    if (existing.role !== "ADMIN") {
-      await prisma.user.update({ where: { id: existing.id }, data: { role: "ADMIN" } });
-    }
-    console.log(`Admin account ready: ${email}`);
+    // Always replace the password hash from ADMIN_PASSWORD. Otherwise a
+    // pre-registered account with this email would be promoted while keeping
+    // an attacker-chosen password.
+    await prisma.user.update({
+      where: { id: existing.id },
+      data: {
+        role: "ADMIN",
+        passwordHash: hash(password),
+        name: (process.env.ADMIN_NAME ?? "").trim().slice(0, 80) || existing.name,
+        phone: (process.env.ADMIN_PHONE ?? "").trim().slice(0, 30) || existing.phone,
+      },
+    });
+    console.log(`Updated admin account: ${email}`);
     return;
   }
 
-  const name = (process.env.ADMIN_NAME ?? "").trim().slice(0, 80) || "Store Admin";
-  const phone = (process.env.ADMIN_PHONE ?? "").trim().slice(0, 30) || null;
   await prisma.user.create({
     data: { name, email, phone, passwordHash: hash(password), role: "ADMIN" },
   });
@@ -405,7 +409,21 @@ async function main() {
   if (process.env.SEED_IF_EMPTY === "1") {
     const existing = await prisma.product.count();
     if (existing > 0) {
-      console.log(`Database already has ${existing} products — skipping catalogue seed.`);
+      console.log(`Database already has ${existing} products - skipping catalogue seed.`);
+      await removeLegacyDemoAccounts();
+      await ensureEnvAdmin();
+      return;
+    }
+    // Never wipe accounts or orders during an automatic production deploy.
+    // If the catalogue is empty but real data exists, leave it for a manual review.
+    const [userCount, orderCount] = await Promise.all([
+      prisma.user.count(),
+      prisma.order.count(),
+    ]);
+    if (userCount > 0 || orderCount > 0) {
+      console.log(
+        "Catalogue is empty but existing accounts/orders were found - skipping automatic catalogue seed to avoid data loss."
+      );
       await removeLegacyDemoAccounts();
       await ensureEnvAdmin();
       return;

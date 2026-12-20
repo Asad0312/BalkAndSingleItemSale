@@ -14,12 +14,9 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatRs } from "@/lib/pricing";
 import { cn, formatDateTime } from "@/lib/utils";
+import { phoneMatches } from "@/lib/validation";
 
 export const metadata = { title: "Track order" };
-
-function digits(value: string) {
-  return value.replace(/\D/g, "");
-}
 
 export default async function TrackOrderPage({
   searchParams,
@@ -40,19 +37,17 @@ export default async function TrackOrderPage({
       })
     : null;
 
-  const phoneDigits = digits(phone);
+  const user = await getCurrentUser();
   const stored = found
     ? await prisma.order.findUnique({
         where: { id: found.id },
         select: { userId: true, phone: true },
       })
     : null;
-  const user = phoneDigits.length >= 7 ? null : await getCurrentUser();
   const isOwner = Boolean(user && stored?.userId && stored.userId === user.id);
   const isAdmin = user?.role === "ADMIN";
-  const phoneMatches =
-    phoneDigits.length >= 7 && Boolean(stored && digits(stored.phone).endsWith(phoneDigits.slice(-10)));
-  const order = found && (phoneMatches || isOwner || isAdmin) ? found : null;
+  const phoneMatchesOrder = Boolean(stored && phoneMatches(stored.phone, phone));
+  const order = found && (phoneMatchesOrder || isOwner || isAdmin) ? found : null;
 
   const isDelivery = order?.pickupBranch === HOME_DELIVERY_LABEL;
   const deliveryAddress = order

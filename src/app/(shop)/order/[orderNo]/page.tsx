@@ -20,7 +20,7 @@ import { getLocale } from "@/lib/locale";
 import { prisma } from "@/lib/prisma";
 import { formatRs } from "@/lib/pricing";
 import { cn, formatDateTime } from "@/lib/utils";
-import { digitsOnly } from "@/lib/validation";
+import { phoneMatches } from "@/lib/validation";
 
 export const metadata: Metadata = { title: "Order details" };
 
@@ -52,10 +52,11 @@ export default async function OrderPage({
 
   if (!order) notFound();
 
-  const phoneParam = typeof sp.phone === "string" ? digitsOnly(sp.phone) : "";
-  const phoneMatches =
-    phoneParam.length >= 7 && digitsOnly(order.phone).endsWith(phoneParam.slice(-10));
-  const canView = user?.role === "ADMIN" || (user && order.userId === user.id) || phoneMatches;
+  const phoneParam = typeof sp.phone === "string" ? sp.phone : "";
+  const canView =
+    user?.role === "ADMIN" ||
+    Boolean(user && order.userId === user.id) ||
+    phoneMatches(order.phone, phoneParam);
   if (!canView) {
     redirect(`/track-order?orderNo=${encodeURIComponent(orderNo)}`);
   }

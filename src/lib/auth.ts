@@ -1,4 +1,6 @@
 import { cache } from "react";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SignJWT, jwtVerify } from "jose";
@@ -9,19 +11,41 @@ const COOKIE_NAME = "bulkly_session";
 const JWT_ISSUER = "bulkly";
 const JWT_AUDIENCE = "bulkly-web";
 const DEV_SECRET = "bulkly-dev-only-secret-do-not-use-in-production";
+const BUNDLED_SECRET_FILE = path.join(process.cwd(), "prisma", "auth-secret.txt");
+
+function isStrongSecret(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.length >= 32 &&
+    !/change-me/i.test(value) &&
+    value !== DEV_SECRET
+  );
+}
+
+function readBundledSecret() {
+  try {
+    if (!existsSync(BUNDLED_SECRET_FILE)) return null;
+    const value = readFileSync(BUNDLED_SECRET_FILE, "utf8").trim();
+    return isStrongSecret(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
 
 function resolveAuthSecret() {
-  const value = process.env.AUTH_SECRET;
-  const invalid = !value || value.length < 32 || /change-me/i.test(value);
-  if (invalid) {
-    if (process.env.NODE_ENV === "production") {
-      throw new Error(
-        "AUTH_SECRET must be set to a strong random string of at least 32 characters."
-      );
-    }
-    return new TextEncoder().encode(DEV_SECRET);
+  if (isStrongSecret(process.env.AUTH_SECRET)) {
+    return new TextEncoder().encode(process.env.AUTH_SECRET);
   }
-  return new TextEncoder().encode(value);
+  if (process.env.NODE_ENV === "production") {
+    const bundled = readBundledSecret();
+    if (bundled) return new TextEncoder().encode(bundled);
+    throw new Error(
+      "AUTH_SECRET must be set to a strong random string of at least 32 characters."
+    );
+  }
+  const bundled = readBundledSecret();
+  if (bundled) return new TextEncoder().encode(bundled);
+  return new TextEncoder().encode(DEV_SECRET);
 }
 
 const secret = resolveAuthSecret();

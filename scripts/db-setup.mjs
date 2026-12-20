@@ -1,24 +1,36 @@
 import { execSync } from "node:child_process";
 import {
   copyFileSync,
+  existsSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { randomBytes } from "node:crypto";
 import path from "node:path";
 
 /**
  * Prepares Prisma for the current environment.
  *
  * - Local development/build: keeps the SQLite schema and builds a bundled
- *   demo catalogue database (no demo user accounts).
- * - Vercel: production and preview builds require PostgreSQL plus a strong
- *   AUTH_SECRET; the datasource is rewritten to PostgreSQL, the schema is
- *   pushed, and the catalogue is seeded only when the database is empty.
+ *   catalogue database (no demo user accounts).
+ * - Vercel with PostgreSQL: rewrites the datasource to PostgreSQL, pushes the
+ *   schema, and seeds the catalogue only when the database is empty.
+ * - Vercel without PostgreSQL: falls back to the bundled SQLite catalogue in
+ *   non-persistent demo mode (kept for previews / client demos).
  *
- * SQLite cannot be persisted on Vercel because the filesystem is read-only
- * and ephemeral, so Vercel builds refuse to run without PostgreSQL.
+ * A strong AUTH_SECRET is used when configured. Otherwise a random per-build
+ * secret is generated and bundled with the server functions so production
+ * never falls back to a known, hardcoded signing key.
  */
+
+if (existsSync(".env")) {
+  try {
+    process.loadEnvFile(".env");
+  } catch {
+    // Ignore malformed .env and continue with process env.
+  }
+}
 
 const isVercel = process.env.VERCEL === "1" || Boolean(process.env.VERCEL_ENV);
 const node = process.execPath;
@@ -27,6 +39,42 @@ const tsxCli = path.join("node_modules", "tsx", "dist", "cli.mjs");
 
 const demoSource = path.join("prisma", "demo.db");
 const demoBuild = path.join("prisma", "demo-build.db");
+const authSecretFile = path.join("prisma", "auth-secret.txt");
+const INSECURE_SECRETS = new Set(["bulkly-dev-only-secret-do-not-use-in-production"]);
+
+function isStrongSecret(value) {
+  return (
+    typeof value === "string" &&
+    value.length >= 32 &&
+    !/change-me/i.test(value) &&
+    !INSECURE_SECRETS.has(value)
+  );
+}
+
+function ensureBundledAuthSecret() {
+  if (isStrongSecret(process.env.AUTH_SECRET)) {
+    rmSync(authSecretFile, { force: true });
+    return;
+  }
+
+  if (process.env.AUTH_SECRET) {
+    console.warn(
+      "[deploy] AUTH_SECRET is weak or a placeholder — generating a per-deployment secret instead."
+    );
+  } else {
+    console.warn(
+      "[deploy] AUTH_SECRET is not set — generating a random per-deployment session secret. Set AUTH_SECRET in production so sessions stay valid across deployments."
+    );
+  }
+
+  writeFileSync(authSecretFile, randomBytes(48).toString("hex"), {
+    encoding: "utf8",
+    mode: 0o600,
+  });
+  console.log(`[deploy] Bundled a generated session secret at ${authSecretFile}`);
+}
+
+ensureBundledAuthSecret();
 
 function run(command, env = process.env) {
   console.log(`\n$ ${command}`);
@@ -149,23 +197,18 @@ const isProductionDeployment =
   process.env.VERCEL_ENV === "production" ||
   (process.env.VERCEL === "1" && process.env.NODE_ENV === "production");
 
-if (isProductionDeployment) {
-  if (!/^postgres(ql)?:\/\//.test(databaseUrl)) {
-    console.error(
-      "[deploy] Production build stopped: connect a PostgreSQL database (set DATABASE_URL) before going live. SQLite is not persistent on Vercel."
-    );
-    process.exit(1);
-  }
-  const secret = process.env.AUTH_SECRET || "";
-  if (secret.length < 32 || /change-me/i.test(secret)) {
-    console.error(
-      "[deploy] Production build stopped: set AUTH_SECRET to a long random value (at least 32 characters)."
-    );
-    process.exit(1);
-  }
+if (isProductionDeployment && !/^postgres(ql)?:\/\//.test(databaseUrl)) {
+  console.warn(
+    "[deploy] WARNING: no PostgreSQL database is configured. Building the bundled SQLite catalogue in non-persistent demo mode. Connect PostgreSQL and set AUTH_SECRET for real production data."
+  );
 }
 
 if (/^postgres(ql)?:\/\//.test(databaseUrl)) {
+  if (isProductionDeployment && !isStrongSecret(process.env.AUTH_SECRET)) {
+    console.warn(
+      "[deploy] WARNING: AUTH_SECRET is not set to a strong value; using the generated per-deployment secret. Set AUTH_SECRET in Vercel to keep sessions valid across deployments."
+    );
+  }
   preparePostgres(databaseUrl);
 } else {
   prepareDemoDatabase();

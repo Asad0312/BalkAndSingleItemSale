@@ -63,3 +63,17 @@ export function cleanText(value: unknown, maxLength: number) {
 export function digitsOnly(value: string) {
   return value.replace(/\D/g, "");
 }
+
+/**
+ * Compare a customer-supplied phone with the phone stored on an order.
+ * Full local numbers match on their last 10 digits (tolerating country/trunk
+ * prefixes), and shorter landline numbers must be supplied in full.
+ */
+export function phoneMatches(storedPhone: string, suppliedPhone: string) {
+  const stored = digitsOnly(storedPhone);
+  const supplied = digitsOnly(suppliedPhone);
+  if (!stored || !supplied) return false;
+  const significantLength = Math.min(10, stored.length);
+  if (supplied.length < significantLength) return false;
+  return stored.endsWith(supplied.slice(-significantLength));
+}

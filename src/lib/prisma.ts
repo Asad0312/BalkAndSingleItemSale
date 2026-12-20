@@ -30,8 +30,9 @@ function demoDatabaseUrl() {
  *
  * Locally we set DATABASE_URL (SQLite). On Vercel the Neon/Postgres
  * integration may only provide POSTGRES_PRISMA_URL / POSTGRES_URL, so fall
- * back to those. When no database is configured at all on Vercel, the build
- * bundles a demo SQLite file which is copied into the writable /tmp folder.
+ * back to those. Production requires PostgreSQL; preview builds that somehow
+ * bypass the build check still avoid writing to the read-only filesystem by
+ * copying a bundled catalogue DB into /tmp.
  */
 function resolveDatasourceUrl() {
   const configured =
@@ -41,6 +42,9 @@ function resolveDatasourceUrl() {
 
   if (configured) return configured;
   if (!process.env.VERCEL) return undefined;
+  if (process.env.VERCEL_ENV === "production" && process.env.NODE_ENV === "production") {
+    throw new Error("DATABASE_URL must point to PostgreSQL in production.");
+  }
 
   return demoDatabaseUrl();
 }

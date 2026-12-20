@@ -132,7 +132,7 @@ export function CheckoutForm({
 
       if (result.ok) {
         clear();
-        router.push(`/order/${result.orderNo}`);
+        router.push(`/order/${result.orderNo}?phone=${encodeURIComponent(phone.trim())}`);
       } else {
         setError(result.error);
       }
@@ -321,7 +321,7 @@ export function CheckoutForm({
               <p className="font-bold text-forest" dir="ltr">{paymentMethod === "EASYPAISA" ? paymentAccounts.easypaisaPhone : paymentAccounts.jazzcashPhone}</p>
               <p className="mt-2 text-xs text-muted">{t("walletPaymentNote")}</p>
               <label className="label mt-3" htmlFor="payment-reference">{t("transactionIdLabel")}</label>
-              <input id="payment-reference" className="input" value={paymentReference} onChange={(event) => setPaymentReference(event.target.value)} placeholder={t("transactionIdPlaceholder")} />
+              <input id="payment-reference" required minLength={4} maxLength={60} className="input" value={paymentReference} onChange={(event) => setPaymentReference(event.target.value)} placeholder={t("transactionIdPlaceholder")} />
             </div>
           )}
 

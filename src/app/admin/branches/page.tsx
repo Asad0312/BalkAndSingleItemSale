@@ -1,5 +1,6 @@
 import { AlertCircle, Building2, Clock, MapPin, Phone, Plus } from "lucide-react";
 import { saveBranchAction, toggleBranchAction } from "@/app/actions/admin";
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
 
@@ -10,6 +11,7 @@ export default async function AdminBranchesPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireAdmin();
   const sp = await searchParams;
   const error = typeof sp.error === "string" ? sp.error : "";
 

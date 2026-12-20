@@ -8,7 +8,8 @@
     "start": "next start",
     "db:push": "prisma db push",
     "db:seed": "prisma db seed",
-    "db:reset": "prisma db push --force-reset && prisma db seed"
+    "db:reset": "prisma db push --force-reset && prisma db seed",
+    "admin:create": "node scripts/create-admin.mjs"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

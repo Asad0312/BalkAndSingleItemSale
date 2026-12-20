@@ -10,15 +10,14 @@ import path from "node:path";
 /**
  * Prepares Prisma for the current environment.
  *
- * - Local development/build: keeps the committed SQLite schema.
- * - Vercel + PostgreSQL: rewrites the datasource to PostgreSQL, pushes the
- *   schema and seeds the catalogue only when the database is empty.
- * - Vercel without PostgreSQL: builds a self-contained demo SQLite database
- *   and bundles it with the deployment. The site then runs in demo mode.
+ * - Local development/build: keeps the SQLite schema and builds a bundled
+ *   demo catalogue database (no demo user accounts).
+ * - Vercel: production and preview builds require PostgreSQL plus a strong
+ *   AUTH_SECRET; the datasource is rewritten to PostgreSQL, the schema is
+ *   pushed, and the catalogue is seeded only when the database is empty.
  *
  * SQLite cannot be persisted on Vercel because the filesystem is read-only
- * and ephemeral. Demo mode copies the bundled database into /tmp at runtime,
- * so reads work but writes reset whenever the serverless instance restarts.
+ * and ephemeral, so Vercel builds refuse to run without PostgreSQL.
  */
 
 const isVercel = process.env.VERCEL === "1" || Boolean(process.env.VERCEL_ENV);
@@ -112,10 +111,10 @@ function preparePostgres(databaseUrl) {
 
 function prepareDemoDatabase() {
   console.log(
-    "[deploy] No PostgreSQL DATABASE_URL found — creating a bundled demo database."
+    "[deploy] No PostgreSQL DATABASE_URL found — creating a bundled catalogue database."
   );
   console.log(
-    "[deploy] Demo mode: the catalogue works, but data resets when the server restarts."
+    "[deploy] Local/demo mode only: writes are not persistent on Vercel."
   );
 
   removeSqliteFiles(demoSource);
@@ -146,6 +145,25 @@ const databaseUrl =
   process.env.POSTGRES_PRISMA_URL ||
   process.env.POSTGRES_URL ||
   "";
+const isProductionDeployment =
+  process.env.VERCEL_ENV === "production" ||
+  (process.env.VERCEL === "1" && process.env.NODE_ENV === "production");
+
+if (isProductionDeployment) {
+  if (!/^postgres(ql)?:\/\//.test(databaseUrl)) {
+    console.error(
+      "[deploy] Production build stopped: connect a PostgreSQL database (set DATABASE_URL) before going live. SQLite is not persistent on Vercel."
+    );
+    process.exit(1);
+  }
+  const secret = process.env.AUTH_SECRET || "";
+  if (secret.length < 32 || /change-me/i.test(secret)) {
+    console.error(
+      "[deploy] Production build stopped: set AUTH_SECRET to a long random value (at least 32 characters)."
+    );
+    process.exit(1);
+  }
+}
 
 if (/^postgres(ql)?:\/\//.test(databaseUrl)) {
   preparePostgres(databaseUrl);

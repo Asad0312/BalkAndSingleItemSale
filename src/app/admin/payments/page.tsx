@@ -1,5 +1,6 @@
 import { CreditCard } from "lucide-react";
 import { savePaymentSettingsAction } from "@/app/actions/admin";
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export const metadata = { title: "Payment methods" };
@@ -9,6 +10,7 @@ export default async function AdminPaymentsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireAdmin();
   const [settings, params] = await Promise.all([
     prisma.paymentSettings.findUnique({ where: { id: "default" } }),
     searchParams,

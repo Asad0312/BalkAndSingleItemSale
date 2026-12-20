@@ -29,8 +29,9 @@ Open http://localhost:3000
 | `npm run build` | Prisma setup + production build (auto-detects Vercel) |
 | `npm start` | Start the production server |
 | `npm run db:push` | Sync the Prisma schema to the database |
-| `npm run db:seed` | Load demo catalogue, branches, users and orders |
+| `npm run db:seed` | Load catalogue, branches and reviews; creates the admin only from `ADMIN_*` env vars |
 | `npm run db:reset` | Force-reset the database and reseed |
+| `npm run admin:create` | Create or promote an admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` |
 
 ---
 
@@ -38,50 +39,37 @@ Open http://localhost:3000
 
 SQLite files cannot be **persisted** on Vercel because serverless functions have a read-only filesystem that resets between requests. The repo therefore does **not** include `prisma/dev.db` or `.env`.
 
-### Demo mode (works with zero configuration)
+### Production requirements
 
-If no PostgreSQL URL is configured, `npm run build` automatically:
+SQLite is for local development only. Vercel production and preview builds **stop with an error** unless both are configured:
 
-- builds a seeded SQLite database from the demo catalogue,
-- bundles it with the deployment,
-- copies it into the writable `/tmp` folder at runtime.
+| Name | Value |
+| --- | --- |
+| `DATABASE_URL` | your Postgres connection string (prefer the **direct/non-pooled** one) |
+| `AUTH_SECRET` | a long random string (at least 32 characters) |
 
-The storefront, product pages, cart, checkout, accounts and admin area all work for a demo, but **writes reset** when a serverless instance restarts. Use this to show the client immediately.
+`POSTGRES_PRISMA_URL` and `POSTGRES_URL` are accepted as fallbacks for the database URL.
 
-### Persistent mode (recommended for real use)
+For the first admin account, also add `ADMIN_EMAIL` and `ADMIN_PASSWORD` (8+ characters with a letter and a number) — or set them temporarily and run `npm run admin:create`. No demo or default accounts ship with the app, and the seed script deletes legacy demo accounts that used publicly documented passwords.
 
-Add a hosted Postgres database (free tiers: Neon, Supabase, or Vercel Postgres).
-
-1. Create a Postgres database and copy its connection string, for example:
-   ```
-   postgresql://user:password@host/db?sslmode=require
-   ```
-2. In **Vercel → Project → Settings → Environment Variables**, add:
-   | Name | Value |
-   | --- | --- |
-   | `DATABASE_URL` | your Postgres connection string (prefer the **direct/non-pooled** one) |
-   | `AUTH_SECRET` | a long random string (e.g. 40+ characters) |
-   Apply both to **Production, Preview and Development**, then redeploy.
-
-   > If you used the Vercel Postgres / Neon integration, `POSTGRES_PRISMA_URL` and `POSTGRES_URL` are detected automatically as a fallback.
-3. On the next Vercel build, `npm run build` automatically:
+1. Add a hosted Postgres database (Neon, Supabase, or Vercel Postgres) and add the two variables above under **Vercel → Project → Settings → Environment Variables**.
+2. On the next Vercel build, `npm run build` automatically:
    - rewrites the Prisma datasource to `postgresql`,
    - runs `prisma db push` to create the tables,
-   - seeds the demo catalogue **only if the database is empty**.
+   - seeds the catalogue **only if the database is empty** (no demo users or orders),
+   - creates the admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` if provided.
 
-   Local development keeps using SQLite exactly as before — the switch happens only when `VERCEL=1`.
+After deploying, visit `/api/health` — it returns `{"ok":true,"database":"connected"}` when the database is reachable, without exposing counts or error details.
 
-After deploying, visit `/api/health` to confirm the database connection and seeded row counts.
+### Admin account
 
-### Demo accounts
+There are no seeded demo logins. Create the admin securely with environment variables:
 
-| Role | Email | Password |
-| --- | --- | --- |
-| Admin | `admin@bulkly.pk` | `Admin@12345` |
-| Approved wholesaler | `bilal@bulkly.pk` | `Demo@12345` |
-| Pending wholesaler | `sana@bulkly.pk` | `Demo@12345` |
+```bash
+ADMIN_EMAIL="owner@yourstore.pk" ADMIN_PASSWORD="your-strong-password" ADMIN_NAME="Store Owner" npm run admin:create
+```
 
-Two demo orders are seeded: `BLK-2026-1001` (completed) and `BLK-2026-1002` (pending). Try the **Track order** page with the order number and the phone number used on the order.
+This hashes the password with bcrypt and creates (or promotes/updates) the admin account. Logins are rate-limited per email and per IP, and passwords are never stored or displayed in plain text.
 
 ---
 
@@ -133,7 +121,7 @@ Prices are stored as integer PKR and **re-validated on the server** inside the o
 ```
 prisma/
   schema.prisma        # User, Category, Product, Variant, Order, OrderItem, Branch, Review
-  seed.ts              # 6 categories, 18 products / 47 sizes, branches, users, orders
+  seed.ts              # categories, products/sizes, branches, reviews, env-based admin
 src/
   app/
     (shop)/            # Storefront with header + footer

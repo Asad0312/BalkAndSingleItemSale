@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Search, ShoppingCart } from "lucide-react";
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatRs } from "@/lib/pricing";
 import { ORDER_STATUSES, STATUS_STYLES } from "@/lib/site";
@@ -12,6 +13,7 @@ export default async function AdminOrdersPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireAdmin();
   const sp = await searchParams;
   const status = typeof sp.status === "string" ? sp.status : "";
   const q = typeof sp.q === "string" ? sp.q.trim() : "";

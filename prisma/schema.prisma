@@ -140,3 +140,12 @@ model Review {
   isApproved Boolean  @default(true)
   createdAt  DateTime @default(now())
 }
+
+model RateLimit {
+  key       String   @id
+  count     Int      @default(0)
+  resetAt   DateTime
+  updatedAt DateTime @updatedAt
+
+  @@index([resetAt])
+}

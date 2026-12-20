@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import {
   ArrowRight,
   CheckCircle2,
@@ -13,12 +13,14 @@ import {
   Truck,
 } from "lucide-react";
 import { PrintButton } from "@/components/shop/print-button";
+import { getCurrentUser } from "@/lib/auth";
 import { HOME_DELIVERY_LABEL, STATUS_STYLES, whatsappLink } from "@/lib/site";
 import { statusLabel, t } from "@/lib/i18n";
 import { getLocale } from "@/lib/locale";
 import { prisma } from "@/lib/prisma";
 import { formatRs } from "@/lib/pricing";
 import { cn, formatDateTime } from "@/lib/utils";
+import { digitsOnly } from "@/lib/validation";
 
 export const metadata: Metadata = { title: "Order details" };
 
@@ -30,17 +32,33 @@ function paymentMethodLabel(method: string) {
   return "Cash";
 }
 
-export default async function OrderPage({ params }: { params: Promise<{ orderNo: string }> }) {
+export default async function OrderPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ orderNo: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { orderNo } = await params;
-  const [locale, order] = await Promise.all([
+  const sp = await searchParams;
+  const [locale, order, user] = await Promise.all([
     getLocale(),
     prisma.order.findUnique({
       where: { orderNo },
       include: { items: true },
     }),
+    getCurrentUser(),
   ]);
 
   if (!order) notFound();
+
+  const phoneParam = typeof sp.phone === "string" ? digitsOnly(sp.phone) : "";
+  const phoneMatches =
+    phoneParam.length >= 7 && digitsOnly(order.phone).endsWith(phoneParam.slice(-10));
+  const canView = user?.role === "ADMIN" || (user && order.userId === user.id) || phoneMatches;
+  if (!canView) {
+    redirect(`/track-order?orderNo=${encodeURIComponent(orderNo)}`);
+  }
 
   const activeIndex = TIMELINE.indexOf(order.status as (typeof TIMELINE)[number]);
   const cancelled = order.status === "CANCELLED";

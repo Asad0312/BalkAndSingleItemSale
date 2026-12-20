@@ -75,7 +75,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
               name="password"
               type={showPassword ? "text" : "password"}
               required
-              minLength={6}
+              minLength={isLogin ? undefined : 8}
               autoComplete={isLogin ? "current-password" : "new-password"}
               className="input pe-12"
               placeholder="••••••••"
@@ -114,17 +114,6 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
           {isLogin ? t("createAccount") : t("login")}
         </Link>
       </p>
-
-      {isLogin && (
-        <div className="mt-6 rounded-2xl border border-line bg-cream p-4">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-muted">{t("demoTitle")}</p>
-          <div className="mt-2 space-y-1.5 text-[11px] text-ink/80">
-            <p><span className="font-semibold">{t("demoAdmin")}:</span> <span dir="ltr">admin@bulkly.pk</span> / <span dir="ltr">Admin@12345</span></p>
-            <p><span className="font-semibold">{t("demoWholesaler")}:</span> <span dir="ltr">bilal@bulkly.pk</span> / <span dir="ltr">Demo@12345</span></p>
-            <p><span className="font-semibold">Pending wholesale:</span> <span dir="ltr">sana@bulkly.pk</span> / <span dir="ltr">Demo@12345</span></p>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

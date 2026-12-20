@@ -1,4 +1,5 @@
 ﻿import { Mail, Phone, ShoppingBag, UserRound } from "lucide-react";
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatRs } from "@/lib/pricing";
 import { cn, formatDate, initials } from "@/lib/utils";
@@ -17,6 +18,7 @@ export default async function AdminCustomersPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireAdmin();
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
   const role = typeof sp.role === "string" ? sp.role : "";
@@ -41,6 +43,7 @@ export default async function AdminCustomersPage({
 
   const [users, totalCount, customerCount, adminCount, pendingWholesale] = await Promise.all([
     prisma.user.findMany({
+      omit: { passwordHash: true },
       where,
       orderBy: { createdAt: "desc" },
       include: {

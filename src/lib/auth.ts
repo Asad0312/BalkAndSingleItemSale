@@ -6,9 +6,33 @@ import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
 
 const COOKIE_NAME = "bulkly_session";
-const secret = new TextEncoder().encode(
-  process.env.AUTH_SECRET ?? "bulkly-dev-secret-do-not-use-in-production"
-);
+const JWT_ISSUER = "bulkly";
+const JWT_AUDIENCE = "bulkly-web";
+const DEV_SECRET = "bulkly-dev-only-secret-do-not-use-in-production";
+
+function resolveAuthSecret() {
+  const value = process.env.AUTH_SECRET;
+  const invalid = !value || value.length < 32 || /change-me/i.test(value);
+  if (invalid) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error(
+        "AUTH_SECRET must be set to a strong random string of at least 32 characters."
+      );
+    }
+    return new TextEncoder().encode(DEV_SECRET);
+  }
+  return new TextEncoder().encode(value);
+}
+
+const secret = resolveAuthSecret();
+
+/** Fixed hash used to keep failed-login timing consistent for unknown emails. */
+export const DUMMY_PASSWORD_HASH =
+  "$2b$12$0.tT96/nBa75L7sYvUo3Ye5uJSy3sAHUIYYVSvITrJLWsO7kLcDBy";
+
+export async function verifyDummyPassword(password: string) {
+  return bcrypt.compare(password, DUMMY_PASSWORD_HASH);
+}
 
 export type CurrentUser = {
   id: string;
@@ -24,7 +48,8 @@ export type CurrentUser = {
 };
 
 export async function hashPassword(password: string) {
-  return bcrypt.hash(password, 10);
+  // bcrypt cost 12: strong cost while staying responsive on serverless.
+  return bcrypt.hash(password, 12);
 }
 
 export async function verifyPassword(password: string, hash: string) {
@@ -34,6 +59,8 @@ export async function verifyPassword(password: string, hash: string) {
 export async function createSession(userId: string) {
   const token = await new SignJWT({ uid: userId })
     .setProtectedHeader({ alg: "HS256" })
+    .setIssuer(JWT_ISSUER)
+    .setAudience(JWT_AUDIENCE)
     .setIssuedAt()
     .setExpirationTime("30d")
     .sign(secret);
@@ -50,7 +77,13 @@ export async function createSession(userId: string) {
 
 export async function destroySession() {
   const store = await cookies();
-  store.delete(COOKIE_NAME);
+  store.set(COOKIE_NAME, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 0,
+  });
 }
 
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
@@ -59,7 +92,11 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   if (!token) return null;
 
   try {
-    const { payload } = await jwtVerify(token, secret);
+    const { payload } = await jwtVerify(token, secret, {
+      algorithms: ["HS256"],
+      issuer: JWT_ISSUER,
+      audience: JWT_AUDIENCE,
+    });
     const uid = payload.uid;
     if (typeof uid !== "string") return null;
 

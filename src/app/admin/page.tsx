@@ -10,6 +10,7 @@ import {
   TriangleAlert,
   Users,
 } from "lucide-react";
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatRs } from "@/lib/pricing";
 import { STATUS_STYLES } from "@/lib/site";
@@ -18,6 +19,7 @@ import { cn, formatDate } from "@/lib/utils";
 export const metadata = { title: "Admin dashboard" };
 
 export default async function AdminDashboard() {
+  await requireAdmin();
   const [orderCount, revenueAgg, productCount, customerCount, pendingWholesale, recentOrders, lowStock, totalVariants] =
     await Promise.all([
       prisma.order.count(),
@@ -25,6 +27,7 @@ export default async function AdminDashboard() {
       prisma.product.count(),
       prisma.user.count({ where: { role: "CUSTOMER" } }),
       prisma.user.findMany({
+        omit: { passwordHash: true },
         where: { wholesaleStatus: "PENDING" },
         orderBy: { createdAt: "asc" },
         take: 5,

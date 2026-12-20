@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MapPin, MessageCircle, Phone, User } from "lucide-react";
 import { updateOrderStatusAction } from "@/app/actions/admin";
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatRs } from "@/lib/pricing";
 import { HOME_DELIVERY_LABEL, ORDER_STATUSES, STATUS_STYLES, whatsappCustomerLink } from "@/lib/site";
@@ -16,6 +17,7 @@ function paymentMethodLabel(method: string) {
 }
 
 export default async function AdminOrderDetail({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdmin();
   const { id } = await params;
   const order = await prisma.order.findUnique({
     where: { id },

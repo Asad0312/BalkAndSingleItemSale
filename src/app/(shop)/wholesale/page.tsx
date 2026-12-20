@@ -152,13 +152,6 @@ export default async function WholesalePage() {
                 </li>
               ))}
             </ul>
-
-            <div className="mt-6 rounded-2xl border border-line bg-cream p-4 text-xs text-muted">
-              <p className="font-semibold text-ink">{t(locale, "demoTitle")}</p>
-              <p className="mt-1">
-                {t(locale, "demoWholesaler")}: <span dir="ltr">bilal@bulkly.pk</span> / <span dir="ltr">Demo@12345</span>
-              </p>
-            </div>
           </div>
 
           <div>

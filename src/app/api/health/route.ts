@@ -3,29 +3,15 @@ import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
-/** Lightweight connectivity check for deployments (no secrets exposed). */
+/** Lightweight connectivity check for deployments (no secrets or counts exposed). */
 export async function GET() {
   try {
-    const [products, users, orders] = await Promise.all([
-      prisma.product.count(),
-      prisma.user.count(),
-      prisma.order.count(),
-    ]);
-
-    return NextResponse.json({
-      ok: true,
-      database: "connected",
-      products,
-      users,
-      orders,
-    });
+    await prisma.$queryRaw`SELECT 1`;
+    return NextResponse.json({ ok: true, database: "connected" });
   } catch (error) {
+    console.error("Health check failed", error);
     return NextResponse.json(
-      {
-        ok: false,
-        database: "unreachable",
-        message: error instanceof Error ? error.message : "Unknown database error",
-      },
+      { ok: false, database: "unreachable" },
       { status: 500 }
     );
   }

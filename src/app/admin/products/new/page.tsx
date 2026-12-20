@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { ProductForm } from "@/components/admin/product-form";
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export const metadata = { title: "New product" };
 
 export default async function NewProductPage() {
+  await requireAdmin();
   const categories = await prisma.category.findMany({ orderBy: { sortOrder: "asc" } });
 
   return (

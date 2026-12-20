@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { slugify } from "@/lib/utils";
 import { ORDER_STATUSES } from "@/lib/site";
+import { isValidPhone, oneOf, safeNextPath } from "@/lib/validation";
 
 export type ProductState = { error?: string };
 
@@ -42,21 +43,21 @@ function readVariants(formData: FormData): VariantInput[] {
   return parsed
     .map((row) => {
       const item = row as Record<string, unknown>;
-      const label = String(item.label ?? "").trim();
+      const label = String(item.label ?? "").trim().slice(0, 60);
       const rawRetail = Math.round(Number(item.retailPrice));
-      const retailPrice = Number.isFinite(rawRetail) ? Math.max(0, rawRetail) : 0;
+      const retailPrice = Number.isFinite(rawRetail) ? Math.min(10_000_000, Math.max(0, rawRetail)) : 0;
       const rawWholesale = Math.round(Number(item.wholesalePrice));
-      const parsedWholesale = Number.isFinite(rawWholesale) ? Math.max(0, rawWholesale) : 0;
+      const parsedWholesale = Number.isFinite(rawWholesale) ? Math.min(10_000_000, Math.max(0, rawWholesale)) : 0;
       // Discount is stored as an effective wholesale price; never let it exceed retail.
       const wholesalePrice = retailPrice > 0 ? Math.min(retailPrice, parsedWholesale) : parsedWholesale;
       const rawMinQty = Math.round(Number(item.wholesaleMinQty));
-      const wholesaleMinQty = Number.isFinite(rawMinQty) ? Math.max(1, rawMinQty) : 1;
+      const wholesaleMinQty = Number.isFinite(rawMinQty) ? Math.min(100_000, Math.max(1, rawMinQty)) : 1;
       const rawStock = Math.round(Number(item.stock));
-      const stock = Number.isFinite(rawStock) ? Math.max(0, rawStock) : 0;
+      const stock = Number.isFinite(rawStock) ? Math.min(1_000_000, Math.max(0, rawStock)) : 0;
       return {
         id: typeof item.id === "string" && item.id ? item.id : undefined,
         label,
-        sku: String(item.sku ?? "").trim() || undefined,
+        sku: String(item.sku ?? "").trim().slice(0, 60) || undefined,
         retailPrice,
         wholesalePrice,
         wholesaleMinQty,
@@ -81,33 +82,39 @@ async function uniqueSlug(base: string, ignoreId?: string) {
 export async function saveProductAction(_previous: ProductState, formData: FormData): Promise<ProductState> {
   await requireAdmin();
 
-  const id = String(formData.get("id") ?? "").trim();
+  const id = String(formData.get("id") ?? "").trim().slice(0, 64);
   const name = String(formData.get("name") ?? "").trim();
   const nameUr = String(formData.get("nameUr") ?? "").trim() || name;
   const description = String(formData.get("description") ?? "").trim();
   const descriptionUr = String(formData.get("descriptionUr") ?? "").trim() || description;
   const categoryId = String(formData.get("categoryId") ?? "").trim();
-  const emoji = String(formData.get("emoji") ?? "").trim() || "🧴";
+  const emoji = Array.from(String(formData.get("emoji") ?? "").trim()).slice(0, 4).join("") || "🧴";
   const imageUrlInput = String(formData.get("imageUrl") ?? "").trim();
   const discountBadge = readDiscountBadge(formData);
   const isFeatured = formData.get("isFeatured") === "on";
   const isActive = formData.get("isActive") === "on";
   const variants = readVariants(formData);
 
-  if (name.length < 2) return { error: "Product name is required." };
-  if (!categoryId) return { error: "Please choose a category." };
-  if (description.length < 10) return { error: "Description must be at least 10 characters." };
+  if (name.length < 2 || name.length > 120) return { error: "Product name must be 2-120 characters." };
+  if (nameUr.length > 120) return { error: "Urdu product name is too long." };
+  if (!categoryId || categoryId.length > 64) return { error: "Please choose a category." };
+  if (description.length < 10 || description.length > 5000) {
+    return { error: "Description must be 10-5000 characters." };
+  }
+  if (descriptionUr.length > 5000) return { error: "Urdu description is too long." };
   if (variants.length === 0) return { error: "Add at least one size/variant." };
+  if (variants.length > 30) return { error: "A product can have at most 30 variants." };
 
   let imageUrl: string | null = null;
   if (imageUrlInput) {
-    if (imageUrlInput.startsWith("data:image/")) {
+    if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(imageUrlInput)) {
       if (imageUrlInput.length > 2_800_000) {
         return { error: "Uploaded image is too large. Please choose a smaller image." };
       }
       imageUrl = imageUrlInput;
-    } else if (/^https?:\/\//i.test(imageUrlInput) || imageUrlInput.startsWith("/")) {
-      imageUrl = imageUrlInput.slice(0, 2000);
+    } else if (/^https?:\/\/[^\s]+$/i.test(imageUrlInput) || (imageUrlInput.startsWith("/") && !imageUrlInput.startsWith("//"))) {
+      if (imageUrlInput.length > 2000) return { error: "Image URL is too long." };
+      imageUrl = imageUrlInput;
     } else {
       return { error: "Image URL must start with http://, https:// or /." };
     }
@@ -120,6 +127,10 @@ export async function saveProductAction(_previous: ProductState, formData: FormD
     if (id) {
       const existing = await prisma.product.findUnique({ where: { id }, include: { variants: true } });
       if (!existing) return { error: "Product not found." };
+      const existingVariantIds = new Set(existing.variants.map((variant) => variant.id));
+      if (variants.some((variant) => variant.id && !existingVariantIds.has(variant.id))) {
+        return { error: "One of the variants does not belong to this product." };
+      }
 
       const slug = await uniqueSlug(name, id);
       await prisma.product.update({
@@ -219,7 +230,7 @@ export async function saveProductAction(_previous: ProductState, formData: FormD
 
 export async function deleteProductAction(formData: FormData) {
   await requireAdmin();
-  const id = String(formData.get("id") ?? "");
+  const id = String(formData.get("id") ?? "").trim().slice(0, 64);
   if (id) {
     await prisma.product.delete({ where: { id } }).catch(() => null);
   }
@@ -230,7 +241,7 @@ export async function deleteProductAction(formData: FormData) {
 
 export async function toggleProductActiveAction(formData: FormData) {
   await requireAdmin();
-  const id = String(formData.get("id") ?? "");
+  const id = String(formData.get("id") ?? "").trim().slice(0, 64);
   if (id) {
     const product = await prisma.product.findUnique({ where: { id } });
     if (product) {
@@ -244,16 +255,19 @@ export async function toggleProductActiveAction(formData: FormData) {
 
 export async function saveCategoryAction(formData: FormData) {
   await requireAdmin();
-  const id = String(formData.get("id") ?? "").trim();
+  const id = String(formData.get("id") ?? "").trim().slice(0, 64);
   const name = String(formData.get("name") ?? "").trim();
   const nameUr = String(formData.get("nameUr") ?? "").trim() || name;
-  const emoji = String(formData.get("emoji") ?? "").trim() || "🛍️";
-  const description = String(formData.get("description") ?? "").trim() || null;
-  const sortOrder = Math.round(Number(formData.get("sortOrder") ?? 0)) || 0;
-  const slugInput = String(formData.get("slug") ?? "").trim();
+  const emoji = Array.from(String(formData.get("emoji") ?? "").trim()).slice(0, 4).join("") || "🛍️";
+  const description = String(formData.get("description") ?? "").trim().slice(0, 500) || null;
+  const sortOrder = Math.max(-9999, Math.min(9999, Math.round(Number(formData.get("sortOrder") ?? 0)) || 0));
+  const slugInput = String(formData.get("slug") ?? "").trim().slice(0, 80);
 
-  if (name.length < 2) {
-    redirect("/admin/categories?error=Name+is+required");
+  if (name.length < 2 || name.length > 80) {
+    redirect("/admin/categories?error=Name+must+be+2-80+characters");
+  }
+  if (nameUr.length > 80) {
+    redirect("/admin/categories?error=Urdu+name+is+too+long");
   }
 
   let slug = slugify(slugInput || name);
@@ -279,7 +293,7 @@ export async function saveCategoryAction(formData: FormData) {
 
 export async function deleteCategoryAction(formData: FormData) {
   await requireAdmin();
-  const id = String(formData.get("id") ?? "");
+  const id = String(formData.get("id") ?? "").trim().slice(0, 64);
   if (id) {
     const count = await prisma.product.count({ where: { categoryId: id } });
     if (count > 0) {
@@ -294,25 +308,30 @@ export async function deleteCategoryAction(formData: FormData) {
 
 export async function updateOrderStatusAction(formData: FormData) {
   await requireAdmin();
-  const id = String(formData.get("id") ?? "");
-  const status = String(formData.get("status") ?? "");
-  const redirectTo = String(formData.get("redirectTo") ?? "/admin/orders");
-  if (id && (ORDER_STATUSES as readonly string[]).includes(status)) {
+  const id = String(formData.get("id") ?? "").trim().slice(0, 64);
+  const status = oneOf(formData.get("status"), ORDER_STATUSES);
+  const redirectTo = safeNextPath(formData.get("redirectTo")) ?? "/admin/orders";
+  const safeRedirect =
+    redirectTo === "/admin/orders" || redirectTo === `/admin/orders/${id}` ? redirectTo : "/admin/orders";
+  if (id && status) {
     await prisma.order.update({ where: { id }, data: { status } }).catch(() => null);
   }
+
   revalidatePath("/admin");
   revalidatePath("/admin/orders");
   revalidatePath(`/admin/orders/${id}`);
   revalidatePath("/account");
-  redirect(redirectTo);
+  redirect(safeRedirect);
 }
 
 export async function decideWholesaleAction(formData: FormData) {
   await requireAdmin();
-  const userId = String(formData.get("userId") ?? "");
-  const decision = String(formData.get("decision") ?? "");
-  if (userId && ["PENDING", "APPROVED", "REJECTED", "NONE"].includes(decision)) {
-    await prisma.user.update({ where: { id: userId }, data: { wholesaleStatus: decision } }).catch(() => null);
+  const userId = String(formData.get("userId") ?? "").trim().slice(0, 64);
+  const decision = oneOf(formData.get("decision"), ["PENDING", "APPROVED", "REJECTED", "NONE"] as const);
+  if (userId && decision) {
+    await prisma.user
+      .update({ where: { id: userId }, data: { wholesaleStatus: decision } })
+      .catch(() => null);
   }
   revalidatePath("/admin/wholesale");
   revalidatePath("/admin");
@@ -323,17 +342,24 @@ export async function decideWholesaleAction(formData: FormData) {
 
 export async function saveBranchAction(formData: FormData) {
   await requireAdmin();
-  const id = String(formData.get("id") ?? "").trim();
+  const id = String(formData.get("id") ?? "").trim().slice(0, 64);
   const name = String(formData.get("name") ?? "").trim();
   const address = String(formData.get("address") ?? "").trim();
   const city = String(formData.get("city") ?? "").trim();
-  const phone = String(formData.get("phone") ?? "").trim() || null;
-  const hours = String(formData.get("hours") ?? "").trim() || null;
-  const sortOrder = Math.round(Number(formData.get("sortOrder") ?? 0)) || 0;
+  const phone = String(formData.get("phone") ?? "").trim().slice(0, 30) || null;
+  const hours = String(formData.get("hours") ?? "").trim().slice(0, 100) || null;
+  const sortOrder = Math.max(-9999, Math.min(9999, Math.round(Number(formData.get("sortOrder") ?? 0)) || 0));
   const isActive = formData.get("isActive") === "on";
 
-  if (name.length < 2 || address.length < 3 || city.length < 2) {
+  if (
+    name.length < 2 || name.length > 100 ||
+    address.length < 3 || address.length > 250 ||
+    city.length < 2 || city.length > 80
+  ) {
     redirect("/admin/branches?error=Name,+address+and+city+are+required");
+  }
+  if (phone && !isValidPhone(phone)) {
+    redirect("/admin/branches?error=Please+enter+a+valid+phone+number");
   }
 
   if (id) {
@@ -373,6 +399,14 @@ export async function savePaymentSettingsAction(formData: FormData) {
   const jazzcashName = String(formData.get("jazzcashName") ?? "").trim();
   const jazzcashPhone = String(formData.get("jazzcashPhone") ?? "").trim();
 
+  if (
+    easypaisaName.length > 80 ||
+    jazzcashName.length > 80 ||
+    (easypaisaPhone && !isValidPhone(easypaisaPhone)) ||
+    (jazzcashPhone && !isValidPhone(jazzcashPhone))
+  ) {
+    redirect("/admin/payments?error=Enter+valid+account+names+and+phone+numbers");
+  }
   if ((easypaisaPhone && !easypaisaName) || (jazzcashPhone && !jazzcashName)) {
     redirect("/admin/payments?error=Add+the+account+name+for+each+payment+number");
   }

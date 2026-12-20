@@ -6,6 +6,8 @@ import { effectiveUnitPrice } from "@/lib/pricing";
 import { prisma } from "@/lib/prisma";
 import { newOrderNo } from "@/lib/utils";
 import { HOME_DELIVERY_LABEL } from "@/lib/site";
+import { RATE_LIMITS, consumeRateLimit, getClientIp, rateLimitMessage } from "@/lib/rate-limit";
+import { isValidEmail, isValidPhone } from "@/lib/validation";
 
 export type PlaceOrderItem = { variantId: string; qty: number };
 
@@ -33,23 +35,44 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrd
     const phone = String(input.phone ?? "").trim();
     const address = String(input.address ?? "").trim();
     const city = String(input.city ?? "").trim();
-    const email = String(input.email ?? "").trim();
+    const email = String(input.email ?? "").trim().toLowerCase();
     const note = String(input.note ?? "").trim();
-    const paymentMethod = ["CASH", "EASYPAISA", "JAZZCASH"].includes(input.paymentMethod) ? input.paymentMethod : "CASH";
-    const paymentReference = paymentMethod === "CASH" ? "" : String(input.paymentReference ?? "").trim();
+    const paymentMethod = ["CASH", "EASYPAISA", "JAZZCASH"].includes(input.paymentMethod) ? input.paymentMethod : null;
+    const paymentReference = paymentMethod && paymentMethod !== "CASH" ? String(input.paymentReference ?? "").trim() : "";
     const fulfillment = input.fulfillment === "PICKUP" ? "PICKUP" : "DELIVERY";
 
-    if (customerName.length < 2) {
-      return { ok: false, error: "Please enter your full name." };
+    if (!paymentMethod) {
+      return { ok: false, error: "Please choose a valid payment method." };
     }
-    if (!/^[0-9+\-\s()]{7,20}$/.test(phone)) {
+    if (customerName.length < 2 || customerName.length > 80) {
+      return { ok: false, error: "Please enter your full name (2-80 characters)." };
+    }
+    if (!isValidPhone(phone, { required: true })) {
       return { ok: false, error: "Please enter a valid phone number." };
+    }
+    if (address.length > 300 || city.length > 80 || note.length > 500 || paymentReference.length > 60) {
+      return { ok: false, error: "One of the fields is too long. Please shorten it and try again." };
+    }
+    if (email && !isValidEmail(email)) {
+      return { ok: false, error: "Please enter a valid email address." };
     }
     if (fulfillment === "DELIVERY" && (address.length < 5 || city.length < 2)) {
       return { ok: false, error: "Please enter your complete delivery address and city." };
     }
     if (!Array.isArray(input.items) || input.items.length === 0) {
       return { ok: false, error: "Your cart is empty." };
+    }
+    if (input.items.length > 50) {
+      return { ok: false, error: "Too many different items in one order." };
+    }
+    if (paymentMethod !== "CASH" && paymentReference.length < 4) {
+      return { ok: false, error: "Please enter the mobile payment transaction ID." };
+    }
+
+    const ip = await getClientIp();
+    const limit = await consumeRateLimit(`order:ip:${ip}`, RATE_LIMITS.orderIp.limit, RATE_LIMITS.orderIp.windowMs);
+    if (!limit.allowed) {
+      return { ok: false, error: rateLimitMessage(limit.retryAfterSeconds) };
     }
 
     const branch = fulfillment === "PICKUP" ? await prisma.branch.findFirst({
@@ -67,8 +90,13 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrd
     const merged = new Map<string, number>();
     for (const item of input.items) {
       const qty = Math.floor(Number(item.qty));
-      if (!item.variantId || !Number.isFinite(qty) || qty < 1) continue;
-      merged.set(item.variantId, (merged.get(item.variantId) ?? 0) + qty);
+      const variantId = String(item.variantId ?? "").trim();
+      if (!variantId || variantId.length > 64 || !Number.isFinite(qty) || qty < 1 || qty > 1000) continue;
+      const nextQty = (merged.get(variantId) ?? 0) + qty;
+      if (nextQty > 1000) {
+        return { ok: false, error: "Maximum quantity per item is 1000." };
+      }
+      merged.set(variantId, nextQty);
     }
     if (merged.size === 0) {
       return { ok: false, error: "Your cart is empty." };

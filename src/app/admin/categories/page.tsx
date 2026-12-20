@@ -1,6 +1,7 @@
 import { AlertCircle, Plus, Tags, Trash2 } from "lucide-react";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { deleteCategoryAction, saveCategoryAction } from "@/app/actions/admin";
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export const metadata = { title: "Admin categories" };
@@ -10,6 +11,7 @@ export default async function AdminCategoriesPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireAdmin();
   const sp = await searchParams;
   const error = typeof sp.error === "string" ? sp.error : "";
 

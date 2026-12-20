@@ -27,7 +27,10 @@ export function formatDateTime(date: Date | string) {
 
 export function newOrderNo() {
   const year = new Date().getFullYear();
-  const random = Math.random().toString(36).slice(2, 7).toUpperCase();
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  const random = Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
   return `BLK-${year}-${random}`;
 }
 

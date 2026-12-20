@@ -2,7 +2,7 @@ import { PrismaClient } from "../src/generated/prisma";
 import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
-const hash = (password: string) => bcrypt.hashSync(password, 10);
+const hash = (password: string) => bcrypt.hashSync(password, 12);
 
 type SeedVariant = {
   label: string;
@@ -336,11 +336,78 @@ const reviews = [
   { product: "white-oud", name: "Usman T.", rating: 5, comment: "The bulk rate is genuinely wholesale. This is my third repeat order." },
 ];
 
+/**
+ * Remove old demo accounts that were seeded with publicly documented
+ * passwords. Only deletes an account when its stored hash matches the known
+ * demo password, so real users with the same email are never touched.
+ */
+async function removeLegacyDemoAccounts() {
+  const legacy = [
+    { email: "bilal@bulkly.pk", password: "Demo@12345" },
+    { email: "sana@bulkly.pk", password: "Demo@12345" },
+    { email: "admin@bulkly.pk", password: "Admin@12345" },
+  ];
+  for (const demo of legacy) {
+    const account = await prisma.user.findUnique({ where: { email: demo.email } });
+    if (account && bcrypt.compareSync(demo.password, account.passwordHash)) {
+      await prisma.order.deleteMany({ where: { OR: [{ email: demo.email }, { userId: account.id }] } });
+      await prisma.user.delete({ where: { id: account.id } });
+      console.log(`Removed legacy demo account ${demo.email}`);
+    }
+  }
+}
+
+/**
+ * Create the initial admin from environment variables. Never uses a hardcoded
+ * default password; without ADMIN_EMAIL/ADMIN_PASSWORD no admin is created.
+ */
+async function ensureEnvAdmin() {
+  const email = (process.env.ADMIN_EMAIL ?? "").trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD ?? "";
+  if (!email || !password) {
+    console.warn("[seed] ADMIN_EMAIL / ADMIN_PASSWORD not set — no admin account created.");
+    return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 254) {
+    console.error("[seed] ADMIN_EMAIL is not a valid email address. Skipping admin creation.");
+    return;
+  }
+  if (
+    password.length < 8 ||
+    new TextEncoder().encode(password).length > 72 ||
+    !/[A-Za-z]/.test(password) ||
+    !/[0-9]/.test(password)
+  ) {
+    console.error(
+      "[seed] ADMIN_PASSWORD must be at least 8 characters, max 72 bytes, and include a letter and a number. Skipping admin creation."
+    );
+    return;
+  }
+
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing) {
+    if (existing.role !== "ADMIN") {
+      await prisma.user.update({ where: { id: existing.id }, data: { role: "ADMIN" } });
+    }
+    console.log(`Admin account ready: ${email}`);
+    return;
+  }
+
+  const name = (process.env.ADMIN_NAME ?? "").trim().slice(0, 80) || "Store Admin";
+  const phone = (process.env.ADMIN_PHONE ?? "").trim().slice(0, 30) || null;
+  await prisma.user.create({
+    data: { name, email, phone, passwordHash: hash(password), role: "ADMIN" },
+  });
+  console.log(`Created admin account: ${email}`);
+}
+
 async function main() {
   if (process.env.SEED_IF_EMPTY === "1") {
     const existing = await prisma.product.count();
     if (existing > 0) {
-      console.log(`Database already has ${existing} products — skipping seed.`);
+      console.log(`Database already has ${existing} products — skipping catalogue seed.`);
+      await removeLegacyDemoAccounts();
+      await ensureEnvAdmin();
       return;
     }
   }
@@ -403,106 +470,10 @@ async function main() {
     }
   }
 
-  console.log("Seeding users...");
-  const admin = await prisma.user.create({
-    data: {
-      name: "Ayesha Khan",
-      email: "admin@bulkly.pk",
-      phone: "0300 111 2223",
-      passwordHash: hash("Admin@12345"),
-      role: "ADMIN",
-    },
-  });
-
-  const wholesaler = await prisma.user.create({
-    data: {
-      name: "Bilal Ahmed",
-      email: "bilal@bulkly.pk",
-      phone: "0321 445 8890",
-      passwordHash: hash("Demo@12345"),
-      wholesaleStatus: "APPROVED",
-      businessName: "Bilal Traders",
-      businessAddress: "Shop 4, Shah Alam Market, Lahore",
-      ntn: "1234567-8",
-    },
-  });
-
-  await prisma.user.create({
-    data: {
-      name: "Sana Iqbal",
-      email: "sana@bulkly.pk",
-      phone: "0333 221 7788",
-      passwordHash: hash("Demo@12345"),
-      wholesaleStatus: "PENDING",
-      businessName: "Sana Perfumes",
-      businessAddress: "Main Bazar, Rawalpindi",
-      ntn: "7654321-2",
-    },
-  });
-
-  console.log("Seeding demo orders...");
-  const creed = await prisma.product.findUnique({ where: { slug: "creed-aventus-inspired-oil" }, include: { variants: true } });
-  const blueSea = await prisma.product.findUnique({ where: { slug: "blue-sea" }, include: { variants: true } });
-  const baccarat = await prisma.product.findUnique({ where: { slug: "baccarat-crystal-bottle" }, include: { variants: true } });
-  const attarBottle = await prisma.product.findUnique({ where: { slug: "classic-attar-bottle-es-series" }, include: { variants: true } });
-
-  if (creed && blueSea && baccarat && attarBottle) {
-    const creed100 = creed.variants.find((v) => v.label === "100 ml")!;
-    const blue100 = blueSea.variants.find((v) => v.label === "100 ml")!;
-    const baccarat50 = baccarat.variants.find((v) => v.label === "50 ml")!;
-    const attar3 = attarBottle.variants.find((v) => v.label === "3 ml")!;
-
-    const order1Subtotal = creed100.wholesalePrice * 10 + blue100.wholesalePrice * 24;
-    await prisma.order.create({
-      data: {
-        orderNo: "BLK-2026-1001",
-        userId: wholesaler.id,
-        customerName: "Bilal Ahmed",
-        phone: "0321 445 8890",
-        email: "bilal@bulkly.pk",
-        pickupBranch: "Bulkly Lahore — Gulberg, 42-C, Main Boulevard, Gulberg III",
-        note: "Please pack each bottle separately.",
-        subtotal: order1Subtotal,
-        total: order1Subtotal,
-        status: "COMPLETED",
-        createdAt: new Date("2026-11-18T11:30:00Z"),
-        items: {
-          create: [
-            { productId: creed.id, variantId: creed100.id, name: creed.name, variantLabel: creed100.label, qty: 10, unitPrice: creed100.wholesalePrice, lineTotal: creed100.wholesalePrice * 10, priceType: "WHOLESALE" },
-            { productId: blueSea.id, variantId: blue100.id, name: blueSea.name, variantLabel: blue100.label, qty: 24, unitPrice: blue100.wholesalePrice, lineTotal: blue100.wholesalePrice * 24, priceType: "WHOLESALE" },
-          ],
-        },
-      },
-    });
-
-    const order2Subtotal = baccarat50.wholesalePrice * 24 + attar3.wholesalePrice * 50;
-    await prisma.order.create({
-      data: {
-        orderNo: "BLK-2026-1002",
-        userId: wholesaler.id,
-        customerName: "Bilal Ahmed",
-        phone: "0321 445 8890",
-        email: "bilal@bulkly.pk",
-        pickupBranch: "Bulkly Karachi — Clifton, Shop 12, Dolmen Mall, Clifton",
-        subtotal: order2Subtotal,
-        total: order2Subtotal,
-        status: "PENDING",
-        createdAt: new Date("2026-12-01T08:15:00Z"),
-        items: {
-          create: [
-            { productId: baccarat.id, variantId: baccarat50.id, name: baccarat.name, variantLabel: baccarat50.label, qty: 24, unitPrice: baccarat50.wholesalePrice, lineTotal: baccarat50.wholesalePrice * 24, priceType: "WHOLESALE" },
-            { productId: attarBottle.id, variantId: attar3.id, name: attarBottle.name, variantLabel: attar3.label, qty: 50, unitPrice: attar3.wholesalePrice, lineTotal: attar3.wholesalePrice * 50, priceType: "WHOLESALE" },
-          ],
-        },
-      },
-    });
-  }
+  await removeLegacyDemoAccounts();
+  await ensureEnvAdmin();
 
   console.log("Seed complete.");
-  console.log("Admin login:      admin@bulkly.pk / Admin@12345");
-  console.log("Wholesaler login: bilal@bulkly.pk / Demo@12345");
-  console.log("Pending login:    sana@bulkly.pk / Demo@12345");
-  void admin;
 }
 
 main()

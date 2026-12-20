@@ -10,6 +10,7 @@ import {
 import { HOME_DELIVERY_LABEL, STATUS_STYLES } from "@/lib/site";
 import { statusLabel, t } from "@/lib/i18n";
 import { getLocale } from "@/lib/locale";
+import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatRs } from "@/lib/pricing";
 import { cn, formatDateTime } from "@/lib/utils";
@@ -40,10 +41,18 @@ export default async function TrackOrderPage({
     : null;
 
   const phoneDigits = digits(phone);
-  const order =
-    found && phoneDigits.length >= 7 && digits(found.phone).endsWith(phoneDigits.slice(-10))
-      ? found
-      : null;
+  const stored = found
+    ? await prisma.order.findUnique({
+        where: { id: found.id },
+        select: { userId: true, phone: true },
+      })
+    : null;
+  const user = phoneDigits.length >= 7 ? null : await getCurrentUser();
+  const isOwner = Boolean(user && stored?.userId && stored.userId === user.id);
+  const isAdmin = user?.role === "ADMIN";
+  const phoneMatches =
+    phoneDigits.length >= 7 && Boolean(stored && digits(stored.phone).endsWith(phoneDigits.slice(-10)));
+  const order = found && (phoneMatches || isOwner || isAdmin) ? found : null;
 
   const isDelivery = order?.pickupBranch === HOME_DELIVERY_LABEL;
   const deliveryAddress = order
@@ -155,7 +164,7 @@ export default async function TrackOrderPage({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-4">
-              <Link href={`/order/${order.orderNo}`} className="text-xs font-bold text-forest hover:underline">
+              <Link href={`/order/${order.orderNo}?phone=${encodeURIComponent(order.phone)}`} className="text-xs font-bold text-forest hover:underline">
                 {t(locale, "viewReceipt")}
               </Link>
               <Link href="/shop" className="btn-outline text-xs">

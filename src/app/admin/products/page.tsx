@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Eye, EyeOff, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { deleteProductAction, toggleProductActiveAction } from "@/app/actions/admin";
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatRs, savingsPercent } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
@@ -13,6 +14,7 @@ export default async function AdminProductsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireAdmin();
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
 

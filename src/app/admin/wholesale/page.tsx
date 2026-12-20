@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { decideWholesaleAction } from "@/app/actions/admin";
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -22,7 +23,9 @@ const groups = [
 ] as const;
 
 export default async function AdminWholesalePage() {
+  await requireAdmin();
   const users = await prisma.user.findMany({
+    omit: { passwordHash: true },
     where: { wholesaleStatus: { in: ["PENDING", "APPROVED", "REJECTED"] } },
     orderBy: { createdAt: "desc" },
   });

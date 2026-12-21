@@ -17,6 +17,11 @@ import {
 } from "@/app/actions/admin";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import {
+  expiryDateToInput,
+  formatAdExpiryDate,
+  isAdExpired,
+} from "@/lib/ad-video";
 import { cn, formatDateTime } from "@/lib/utils";
 
 export const metadata = { title: "Admin video ads" };
@@ -43,6 +48,7 @@ export default async function AdminAdsPage({
     : process.env.NODE_ENV !== "production"
       ? "local"
       : "none";
+  const now = new Date();
 
   return (
     <div className="space-y-5">
@@ -50,9 +56,10 @@ export default async function AdminAdsPage({
         <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-leaf">Marketing</p>
         <h1 className="mt-1 font-display text-3xl font-bold text-ink">Homepage video ads</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted">
-          Video upload karein ya direct HTTPS video link dein. Active videos homepage par sab se
-          upar Facebook-style video ad ki tarah show hoti hain — muted autoplay, tap to play/pause,
-          sound toggle, aur multiple videos ke liye arrows/dots.
+          Video upload karein ya direct HTTPS video link dein. Active videos homepage par Facebook-style
+          video ad ki tarah show hoti hain — muted autoplay, tap to play/pause, sound toggle, aur
+          multiple videos ke liye arrows/dots. Expiry date set karne par date guzarne ke baad video
+          khud homepage se hide ho jati hai; date barha kar usse wapas live kar sakte hain.
         </p>
       </div>
 
@@ -102,7 +109,10 @@ export default async function AdminAdsPage({
             </div>
           )}
 
-          {ads.map((ad) => (
+          {ads.map((ad) => {
+            const expired = isAdExpired(ad.expiresAt, now);
+            const live = ad.isActive && !expired;
+            return (
             <article key={ad.id} className="overflow-hidden rounded-3xl border border-line bg-paper">
               <div className="relative bg-black">
                 <video
@@ -116,10 +126,14 @@ export default async function AdminAdsPage({
                 <span
                   className={cn(
                     "badge absolute start-3 top-3",
-                    ad.isActive ? "bg-leaf-100 text-forest" : "bg-sand text-muted"
+                    live
+                      ? "bg-leaf-100 text-forest"
+                      : ad.isActive && expired
+                        ? "bg-saffron-100 text-forest"
+                        : "bg-sand text-muted"
                   )}
                 >
-                  {ad.isActive ? "Active on homepage" : "Hidden"}
+                  {live ? "Active on homepage" : ad.isActive && expired ? "Expired — hidden" : "Hidden"}
                 </span>
               </div>
               <div className="p-4">
@@ -139,6 +153,11 @@ export default async function AdminAdsPage({
 
                 <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
                   <span>Added {formatDateTime(ad.createdAt)}</span>
+                  <span className={cn(expired && "font-semibold text-rose")}>
+                    {ad.expiresAt
+                      ? `${expired ? "Expired" : "Expires"} ${formatAdExpiryDate(ad.expiresAt)}`
+                      : "No expiry"}
+                  </span>
                   {ad.linkUrl && (
                     <span className="max-w-full truncate">
                       Link: <span className="font-mono" dir="ltr">{ad.linkUrl}</span>
@@ -182,7 +201,8 @@ export default async function AdminAdsPage({
                 </div>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
 
         <aside className="xl:sticky xl:top-6">
@@ -198,6 +218,7 @@ export default async function AdminAdsPage({
                     linkUrl: editing.linkUrl,
                     ctaLabel: editing.ctaLabel,
                     ctaLabelUr: editing.ctaLabelUr,
+                    expiryDate: expiryDateToInput(editing.expiresAt),
                     isActive: editing.isActive,
                     sortOrder: editing.sortOrder,
                   }

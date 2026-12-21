@@ -25,6 +25,7 @@ import { prisma } from "@/lib/prisma";
 import { site, whatsappLink } from "@/lib/site";
 
 export default async function HomePage() {
+  const now = new Date();
   const [locale, user, categories, featured, latest, reviews, productCount, branchCount, orderCount, adVideos] =
     await Promise.all([
       getLocale(),
@@ -54,7 +55,10 @@ export default async function HomePage() {
       prisma.branch.count({ where: { isActive: true } }),
       prisma.order.count(),
       prisma.adVideo.findMany({
-        where: { isActive: true },
+        where: {
+          isActive: true,
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        },
         orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
         take: 12,
         select: {

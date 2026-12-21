@@ -83,6 +83,7 @@ Admins manage video ads at **`/admin/ads`**. Active videos appear at the top of 
 - **Local development:** without a Blob token, uploaded videos are saved in `.local-uploads/ads/` (gitignored) and served locally for testing only. Production never writes videos to the serverless filesystem.
 - **Deleting** an ad removes its database row and best-effort cleans up its Vercel Blob/local file.
 - **Formats:** MP4 (H.264 recommended), WebM, MOV or OGV; max 100 MB per video. Videos keep their aspect ratio inside a 16:9 stage (portrait and landscape both work).
+- **Expiry date:** Each ad can have an optional expiry date (end of day, Pakistan time). Once that date passes the video automatically stops showing on the homepage; edit the ad and extend or clear the date to make it live again. Leave it empty for no expiry.
 
 ---
 

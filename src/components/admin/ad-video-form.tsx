@@ -20,6 +20,7 @@ export type EditableAdVideo = {
   linkUrl: string | null;
   ctaLabel: string | null;
   ctaLabelUr: string | null;
+  expiryDate: string;
   isActive: boolean;
   sortOrder: number;
 };
@@ -44,6 +45,7 @@ export function AdVideoForm({
   const [linkUrl, setLinkUrl] = useState(ad?.linkUrl ?? "");
   const [ctaLabel, setCtaLabel] = useState(ad?.ctaLabel ?? "");
   const [ctaLabelUr, setCtaLabelUr] = useState(ad?.ctaLabelUr ?? "");
+  const [expiryDate, setExpiryDate] = useState(ad?.expiryDate ?? "");
 
   const error = uploadError || state.error;
   const needsCta = Boolean(linkUrl.trim()) && !ctaLabel.trim() && !ctaLabelUr.trim();
@@ -291,6 +293,37 @@ export function AdVideoForm({
             Link add kiya hai to button label bhi likhein.
           </p>
         )}
+        <div className="sm:col-span-2">
+          <label className="label" htmlFor="ad-expiry">
+            Expiry date (optional)
+          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              id="ad-expiry"
+              name="expiresAt"
+              type="date"
+              value={expiryDate}
+              onChange={(event) => setExpiryDate(event.target.value)}
+              min="2000-01-01"
+              max="2100-12-31"
+              className="input max-w-full sm:w-auto"
+            />
+            {expiryDate && (
+              <button
+                type="button"
+                onClick={() => setExpiryDate("")}
+                className="rounded-full border border-line px-3 py-1.5 text-[11px] font-bold text-muted transition hover:bg-cream hover:text-ink"
+              >
+                Clear (no expiry)
+              </button>
+            )}
+          </div>
+          <p className="mt-1 text-[10px] text-muted">
+            Is date ke end tak video homepage par dikhegi (Pakistan time). Date guzarne ke baad video
+            khud hide ho jayegi — dobara live karne ke liye nayi date set karein. Khali chhodne par
+            expiry nahi hogi.
+          </p>
+        </div>
         <div>
           <label className="label" htmlFor="ad-sort">
             Sort order

@@ -151,16 +151,17 @@ model RateLimit {
 }
 
 model AdVideo {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   title      String?
   titleUr    String?
   videoUrl   String
   linkUrl    String?
   ctaLabel   String?
   ctaLabelUr String?
-  isActive   Boolean  @default(true)
-  sortOrder  Int      @default(0)
-  createdAt  DateTime @default(now())
+  isActive   Boolean   @default(true)
+  expiresAt  DateTime?
+  sortOrder  Int       @default(0)
+  createdAt  DateTime  @default(now())
 
   @@index([isActive, sortOrder])
 }

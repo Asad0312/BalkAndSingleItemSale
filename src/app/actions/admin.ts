@@ -11,6 +11,7 @@ import {
   AD_VIDEO_LOCAL_PREFIX,
   isSafeAdLink,
   isSafeVideoUrl,
+  parseExpiryDateInput,
 } from "@/lib/ad-video";
 
 export type ProductState = { error?: string };
@@ -467,10 +468,14 @@ export async function saveAdVideoAction(
     -9999,
     Math.min(9999, Math.round(Number(formData.get("sortOrder") ?? 0)) || 0)
   );
+  const expiryResult = parseExpiryDateInput(String(formData.get("expiresAt") ?? ""));
   const isActive = formData.get("isActive") === "on";
 
   if (title.length > 80) return { error: "Title must be 80 characters or fewer." };
   if (titleUr.length > 80) return { error: "Urdu title must be 80 characters or fewer." };
+  if (!expiryResult.ok) {
+    return { error: "Expiry date must be a valid date between 2000 and 2100." };
+  }
   if (!videoUrl) return { error: "Upload a video or enter a direct HTTPS video link." };
   if (!isSafeVideoUrl(videoUrl)) {
     return { error: "Video must be an uploaded file or a direct HTTPS link." };
@@ -494,6 +499,7 @@ export async function saveAdVideoAction(
     linkUrl: linkUrl || null,
     ctaLabel: ctaLabel || null,
     ctaLabelUr: ctaLabelUr || null,
+    expiresAt: expiryResult.value,
     sortOrder,
     isActive,
   };

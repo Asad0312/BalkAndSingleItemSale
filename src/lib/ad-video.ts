@@ -70,3 +70,59 @@ export function videoMimeForFilename(name: string) {
   if (ext === "m4v") return "video/x-m4v";
   return "video/mp4";
 }
+
+const PKT_OFFSET_MS = 5 * 60 * 60 * 1000;
+const EXPIRY_MIN_DATE = "2000-01-01";
+const EXPIRY_MAX_DATE = "2100-12-31";
+
+/** Converts a stored expiry instant to the YYYY-MM-DD date shown in admin (Pakistan time). */
+export function expiryDateToInput(date: Date | string | null | undefined) {
+  if (!date) return "";
+  const value = typeof date === "string" ? new Date(date) : date;
+  if (Number.isNaN(value.getTime())) return "";
+  return new Date(value.getTime() + PKT_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/**
+ * Parses an admin expiry date. Ads stay live through the end of the chosen day
+ * in Pakistan time (UTC+5); an empty value means no expiry.
+ */
+export function parseExpiryDateInput(
+  raw: string
+): { ok: true; value: Date | null } | { ok: false } {
+  const value = raw.trim();
+  if (!value) return { ok: true, value: null };
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+    value < EXPIRY_MIN_DATE ||
+    value > EXPIRY_MAX_DATE
+  ) {
+    return { ok: false };
+  }
+  const parsed = new Date(`${value}T23:59:59.999+05:00`);
+  if (Number.isNaN(parsed.getTime()) || expiryDateToInput(parsed) !== value) {
+    return { ok: false };
+  }
+  return { ok: true, value: parsed };
+}
+
+export function formatAdExpiryDate(date: Date | string | null | undefined) {
+  if (!date) return "";
+  const value = typeof date === "string" ? new Date(date) : date;
+  if (Number.isNaN(value.getTime())) return "";
+  return new Intl.DateTimeFormat("en-PK", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Karachi",
+  }).format(value);
+}
+
+export function isAdExpired(
+  expiresAt: Date | string | null | undefined,
+  now = new Date()
+) {
+  if (!expiresAt) return false;
+  const value = typeof expiresAt === "string" ? new Date(expiresAt) : expiresAt;
+  return !Number.isNaN(value.getTime()) && value.getTime() <= now.getTime();
+}

@@ -91,7 +91,7 @@ export function Header({ categories, user }: { categories: HeaderCategory[]; use
       </div>
 
       <div className="border-b border-line bg-cream/95 backdrop-blur">
-        <div className="container-x flex h-[70px] items-center gap-3">
+        <div className="container-x flex h-[70px] items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={() => setOpen((value) => !value)}
@@ -108,8 +108,8 @@ export function Header({ categories, user }: { categories: HeaderCategory[]; use
               <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-cream bg-saffron" />
             </span>
             <span className="leading-none">
-              <span className="font-display text-xl font-bold tracking-tight text-ink">{site.name}</span>
-              <span className="mt-1 block text-[9px] font-semibold uppercase tracking-[0.18em] text-muted">
+              <span className="font-display text-lg font-bold tracking-tight text-ink min-[360px]:text-xl">{site.name}</span>
+              <span className="mt-1 hidden text-[9px] font-semibold uppercase tracking-[0.18em] text-muted min-[360px]:block">
                 {locale === "ur" ? site.taglineUr : site.tagline}
               </span>
             </span>

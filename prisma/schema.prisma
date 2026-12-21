@@ -149,3 +149,18 @@ model RateLimit {
 
   @@index([resetAt])
 }
+
+model AdVideo {
+  id         String   @id @default(cuid())
+  title      String?
+  titleUr    String?
+  videoUrl   String
+  linkUrl    String?
+  ctaLabel   String?
+  ctaLabelUr String?
+  isActive   Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([isActive, sortOrder])
+}

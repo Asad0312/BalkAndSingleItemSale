@@ -75,6 +75,15 @@ ADMIN_EMAIL="owner@yourstore.pk" ADMIN_PASSWORD="your-strong-password" ADMIN_NAM
 
 This hashes the password with bcrypt and creates (or promotes/updates) the admin account. Logins are rate-limited per email and per IP, and passwords are never stored or displayed in plain text.
 
+### Homepage video ads
+
+Admins manage video ads at **`/admin/ads`**. Active videos appear at the top of the homepage as a muted, autoplaying showcase (with tap-to-play/pause, sound toggle, arrows/dots for multiple videos and an optional CTA button).
+
+- **Upload files on Vercel:** connect a Vercel Blob store to the project. Vercel sets `BLOB_READ_WRITE_TOKEN` automatically; videos up to 100 MB upload directly from the browser to Blob storage. Without it, the admin can still paste a direct HTTPS video URL (MP4/WebM).
+- **Local development:** without a Blob token, uploaded videos are saved in `.local-uploads/ads/` (gitignored) and served locally for testing only. Production never writes videos to the serverless filesystem.
+- **Deleting** an ad removes its database row and best-effort cleans up its Vercel Blob/local file.
+- **Formats:** MP4 (H.264 recommended), WebM, MOV or OGV; max 100 MB per video. Videos keep their aspect ratio inside a 16:9 stage (portrait and landscape both work).
+
 ---
 
 ## How pricing works
@@ -103,6 +112,7 @@ Prices are stored as integer PKR and **re-validated on the server** inside the o
 - Cart (localStorage) with per-line wholesale hints, savings and quantity controls.
 - Pickup-only checkout with branch selection, server-side validation and atomic stock updates.
 - Order receipt with status timeline, print view, WhatsApp contact and tracking.
+- Homepage video ads: active admin-uploaded videos play at the top of the front page in a muted, autoplay, swipeable showcase.
 - Track order by order number + phone.
 - Wholesale landing page with application form and status-aware states.
 - Customer account: profile, stats, order history, wholesale status.
@@ -116,6 +126,7 @@ Prices are stored as integer PKR and **re-validated on the server** inside the o
 - Products: list, search, create/edit with unlimited size variants, feature/hide, delete.
 - Categories: inline edit, create, delete (blocked when products exist).
 - Wholesale: approve, reject or re-review applications.
+- Video ads: upload MP4/WebM ads or add a direct HTTPS link, set button/link/order, show/hide and delete homepage ads.
 - Branches: create/edit, activate/hide, pickup hours and phone.
 
 ---

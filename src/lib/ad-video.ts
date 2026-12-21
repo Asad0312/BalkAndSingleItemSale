@@ -1,0 +1,72 @@
+/**
+ * Shared constants and validators for homepage video ads.
+ * Safe to import from both client and server code.
+ */
+
+export const AD_VIDEO_MAX_BYTES = 100 * 1024 * 1024;
+export const AD_VIDEO_LOCAL_PREFIX = "/api/ad-media/";
+
+export const AD_VIDEO_MIME_EXTENSIONS: Record<string, string> = {
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+  "video/quicktime": "mov",
+  "video/ogg": "ogv",
+  "video/x-m4v": "m4v",
+};
+
+export const AD_VIDEO_ALLOWED_TYPES = Object.keys(AD_VIDEO_MIME_EXTENSIONS);
+
+export const AD_VIDEO_ACCEPT =
+  ".mp4,.webm,.mov,.ogv,.m4v,video/mp4,video/webm,video/quicktime,video/ogg,video/x-m4v";
+
+const ALLOWED_EXTENSIONS = ["mp4", "webm", "mov", "ogv", "m4v"];
+
+export function isAllowedAdVideoMime(type: string) {
+  return Object.prototype.hasOwnProperty.call(AD_VIDEO_MIME_EXTENSIONS, type);
+}
+
+export function isAllowedAdVideoFilename(name: string) {
+  const ext = name.split(".").pop()?.toLowerCase();
+  return Boolean(ext && ALLOWED_EXTENSIONS.includes(ext));
+}
+
+/** Accepts HTTPS links or locally uploaded ad media paths. Blocks javascript:, data:, etc. */
+export function isSafeVideoUrl(value: string) {
+  if (!value || value.length > 2000) return false;
+  if (value.startsWith(AD_VIDEO_LOCAL_PREFIX)) {
+    return /^\/api\/ad-media\/[A-Za-z0-9._-]+$/.test(value);
+  }
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+/** Ad button link: HTTPS URL or an internal site path. */
+export function isSafeAdLink(value: string) {
+  if (!value || value.length > 500) return false;
+  if (value.startsWith("/")) {
+    return (
+      !value.startsWith("//") &&
+      !value.includes("\\") &&
+      !/[\u0000-\u001f\u007f]/.test(value)
+    );
+  }
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+export function videoMimeForFilename(name: string) {
+  const ext = name.split(".").pop()?.toLowerCase();
+  if (ext === "webm") return "video/webm";
+  if (ext === "mov") return "video/quicktime";
+  if (ext === "ogv" || ext === "ogg") return "video/ogg";
+  if (ext === "m4v") return "video/x-m4v";
+  return "video/mp4";
+}

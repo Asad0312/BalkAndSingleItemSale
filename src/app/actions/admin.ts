@@ -7,6 +7,11 @@ import { prisma } from "@/lib/prisma";
 import { slugify } from "@/lib/utils";
 import { ORDER_STATUSES } from "@/lib/site";
 import { isValidPhone, oneOf, safeNextPath } from "@/lib/validation";
+import {
+  AD_VIDEO_LOCAL_PREFIX,
+  isSafeAdLink,
+  isSafeVideoUrl,
+} from "@/lib/ad-video";
 
 export type ProductState = { error?: string };
 
@@ -419,4 +424,129 @@ export async function savePaymentSettingsAction(formData: FormData) {
   revalidatePath("/checkout");
   revalidatePath("/admin/payments");
   redirect("/admin/payments?saved=1");
+}
+
+export type AdVideoState = { error?: string };
+
+const AD_VIDEO_BLOB_HOST = /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//i;
+
+async function removeAdVideoFile(url: string) {
+  try {
+    if (process.env.BLOB_READ_WRITE_TOKEN && AD_VIDEO_BLOB_HOST.test(url)) {
+      const { del } = await import("@vercel/blob");
+      await del(url);
+      return;
+    }
+    if (url.startsWith(AD_VIDEO_LOCAL_PREFIX)) {
+      const name = url.slice(AD_VIDEO_LOCAL_PREFIX.length);
+      if (/^[A-Za-z0-9._-]+$/.test(name)) {
+        const { unlink } = await import("node:fs/promises");
+        const path = await import("node:path");
+        await unlink(path.join(process.cwd(), ".local-uploads", "ads", name));
+      }
+    }
+  } catch {
+    // Storage cleanup is best-effort; the database row is still removed.
+  }
+}
+
+export async function saveAdVideoAction(
+  _previous: AdVideoState,
+  formData: FormData
+): Promise<AdVideoState> {
+  await requireAdmin();
+
+  const id = String(formData.get("id") ?? "").trim().slice(0, 64);
+  const title = String(formData.get("title") ?? "").trim();
+  const titleUr = String(formData.get("titleUr") ?? "").trim();
+  const videoUrl = String(formData.get("videoUrl") ?? "").trim();
+  const linkUrl = String(formData.get("linkUrl") ?? "").trim();
+  const ctaLabel = String(formData.get("ctaLabel") ?? "").trim();
+  const ctaLabelUr = String(formData.get("ctaLabelUr") ?? "").trim();
+  const sortOrder = Math.max(
+    -9999,
+    Math.min(9999, Math.round(Number(formData.get("sortOrder") ?? 0)) || 0)
+  );
+  const isActive = formData.get("isActive") === "on";
+
+  if (title.length > 80) return { error: "Title must be 80 characters or fewer." };
+  if (titleUr.length > 80) return { error: "Urdu title must be 80 characters or fewer." };
+  if (!videoUrl) return { error: "Upload a video or enter a direct HTTPS video link." };
+  if (!isSafeVideoUrl(videoUrl)) {
+    return { error: "Video must be an uploaded file or a direct HTTPS link." };
+  }
+  if (linkUrl && !isSafeAdLink(linkUrl)) {
+    return {
+      error: "Button link must start with https:// or be an internal path like /shop.",
+    };
+  }
+  if (ctaLabel.length > 30 || ctaLabelUr.length > 30) {
+    return { error: "Button label must be 30 characters or fewer." };
+  }
+  if (linkUrl && !ctaLabel && !ctaLabelUr) {
+    return { error: "Add a button label for the link (for example: Shop now)." };
+  }
+
+  const data = {
+    title: title || null,
+    titleUr: titleUr || null,
+    videoUrl,
+    linkUrl: linkUrl || null,
+    ctaLabel: ctaLabel || null,
+    ctaLabelUr: ctaLabelUr || null,
+    sortOrder,
+    isActive,
+  };
+
+  if (id) {
+    const existing = await prisma.adVideo.findUnique({ where: { id } });
+    if (!existing) return { error: "This video ad no longer exists." };
+    await prisma.adVideo.update({ where: { id }, data });
+    if (existing.videoUrl !== videoUrl) {
+      const stillUsed = await prisma.adVideo.count({
+        where: { videoUrl: existing.videoUrl },
+      });
+      if (stillUsed === 0) await removeAdVideoFile(existing.videoUrl);
+    }
+  } else {
+    await prisma.adVideo.create({ data });
+  }
+
+  revalidatePath("/admin/ads");
+  revalidatePath("/");
+  redirect("/admin/ads?saved=1");
+}
+
+export async function toggleAdVideoAction(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "").trim().slice(0, 64);
+  if (id) {
+    const ad = await prisma.adVideo.findUnique({ where: { id } });
+    if (ad) {
+      await prisma.adVideo.update({ where: { id }, data: { isActive: !ad.isActive } });
+    }
+  }
+  revalidatePath("/admin/ads");
+  revalidatePath("/");
+  redirect("/admin/ads");
+}
+
+export async function deleteAdVideoAction(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "").trim().slice(0, 64);
+  if (id) {
+    const ad = await prisma.adVideo.findUnique({ where: { id } });
+    if (ad) {
+      const deleted = await prisma.adVideo.delete({ where: { id } }).catch(() => null);
+      if (deleted) {
+        const stillUsed = await prisma.adVideo.count({
+          where: { videoUrl: ad.videoUrl },
+        });
+        if (stillUsed === 0) await removeAdVideoFile(ad.videoUrl);
+      }
+    }
+  }
+  revalidatePath("/admin/ads");
+  revalidatePath("/");
+  redirect("/admin/ads");
 }

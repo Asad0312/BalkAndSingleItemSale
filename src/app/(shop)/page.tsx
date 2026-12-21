@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { ProductCard } from "@/components/shop/product-card";
 import { ProductArt } from "@/components/shop/product-art";
+import { AdVideoShowcase } from "@/components/shop/ad-video-showcase";
 import { getCurrentUser, hasWholesaleRate } from "@/lib/auth";
 import { localizedName, t } from "@/lib/i18n";
 import { getLocale } from "@/lib/locale";
@@ -24,7 +25,7 @@ import { prisma } from "@/lib/prisma";
 import { site, whatsappLink } from "@/lib/site";
 
 export default async function HomePage() {
-  const [locale, user, categories, featured, latest, reviews, productCount, branchCount, orderCount] =
+  const [locale, user, categories, featured, latest, reviews, productCount, branchCount, orderCount, adVideos] =
     await Promise.all([
       getLocale(),
       getCurrentUser(),
@@ -52,6 +53,20 @@ export default async function HomePage() {
       prisma.product.count({ where: { isActive: true } }),
       prisma.branch.count({ where: { isActive: true } }),
       prisma.order.count(),
+      prisma.adVideo.findMany({
+        where: { isActive: true },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+        take: 12,
+        select: {
+          id: true,
+          title: true,
+          titleUr: true,
+          videoUrl: true,
+          linkUrl: true,
+          ctaLabel: true,
+          ctaLabelUr: true,
+        },
+      }),
     ]);
 
   const bulkProduct = featured[0] ?? latest[0] ?? null;
@@ -196,6 +211,8 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {adVideos.length > 0 && <AdVideoShowcase ads={adVideos} />}
 
       <section className="border-b border-line bg-paper/60">
         <div className="container-x grid grid-cols-2 gap-4 py-6 sm:grid-cols-4">

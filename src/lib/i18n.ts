@@ -340,6 +340,15 @@ const en = {
   printOrder: "Print receipt",
   noWholesaleYet: "Wholesale not unlocked yet",
   viewReceipt: "View receipt",
+  sponsoredVideo: "Sponsored video",
+  videoUnavailable: "This video could not be loaded.",
+  showVideo: "Show video {n}",
+  previousVideo: "Previous video",
+  nextVideo: "Next video",
+  pauseVideo: "Pause video",
+  playVideo: "Play video",
+  unmuteVideo: "Unmute video",
+  muteVideo: "Mute video",
 } as const;
 
 export type DictKey = keyof typeof en;
@@ -682,6 +691,15 @@ const ur: Record<DictKey, string> = {
   printOrder: "رسید پرنٹ کریں",
   noWholesaleYet: "ہول سیل ابھی نہیں کھلا",
   viewReceipt: "رسید دیکھیں",
+  sponsoredVideo: "اشتہار",
+  videoUnavailable: "یہ ویڈیو لوڈ نہیں ہو سکی۔",
+  showVideo: "ویڈیو {n} دکھائیں",
+  previousVideo: "پچھلی ویڈیو",
+  nextVideo: "اگلی ویڈیو",
+  pauseVideo: "ویڈیو روکیں",
+  playVideo: "ویڈیو چلائیں",
+  unmuteVideo: "آواز آن کریں",
+  muteVideo: "آواز بند کریں",
 };
 
 export const dict = { en, ur };

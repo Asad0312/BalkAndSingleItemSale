@@ -30,6 +30,25 @@ export function isAllowedAdVideoFilename(name: string) {
   return Boolean(ext && ALLOWED_EXTENSIONS.includes(ext));
 }
 
+/** Infers the video MIME type from its filename extension. */
+export function adVideoMimeFromFilename(name: string): string | null {
+  const ext = name.split(".").pop()?.toLowerCase();
+  if (!ext) return null;
+  const match = Object.entries(AD_VIDEO_MIME_EXTENSIONS).find(([, value]) => value === ext);
+  return match ? match[0] : null;
+}
+
+/**
+ * Some browsers/OS setups report an empty or generic MIME type for video
+ * files (especially .mov / .m4v). Accept the declared type when allowed, and
+ * otherwise fall back to the filename extension.
+ */
+export function resolveAdVideoMime(fileName: string, declaredType: string) {
+  const type = declaredType.trim().toLowerCase();
+  if (isAllowedAdVideoMime(type)) return type;
+  return adVideoMimeFromFilename(fileName);
+}
+
 /** Accepts HTTPS links or locally uploaded ad media paths. Blocks javascript:, data:, etc. */
 export function isSafeVideoUrl(value: string) {
   if (!value || value.length > 2000) return false;

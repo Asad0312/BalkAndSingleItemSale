@@ -79,7 +79,7 @@ This hashes the password with bcrypt and creates (or promotes/updates) the admin
 
 Admins manage video ads at **`/admin/ads`**. Active videos appear at the top of the homepage as a muted, autoplaying showcase (with tap-to-play/pause, sound toggle, arrows/dots for multiple videos and an optional CTA button).
 
-- **Upload files on Vercel:** connect a Vercel Blob store to the project. Vercel sets `BLOB_READ_WRITE_TOKEN` automatically; videos up to 100 MB upload directly from the browser to Blob storage. Without it, the admin can still paste a direct HTTPS video URL (MP4/WebM).
+- **Upload files on Vercel:** connect a Vercel Blob store to the project. Vercel sets `BLOB_READ_WRITE_TOKEN` automatically; videos up to 100 MB upload directly from the browser to Blob storage. Without it, the admin can still paste a direct HTTPS video URL (MP4/WebM). **If file upload is disabled or fails on Vercel:** open **Vercel → Project → Settings → Environment Variables**, confirm `BLOB_READ_WRITE_TOKEN` exists for Production (and Preview if needed), then redeploy — environment variables added after a deployment are not available to the old deployment.
 - **Local development:** without a Blob token, uploaded videos are saved in `.local-uploads/ads/` (gitignored) and served locally for testing only. Production never writes videos to the serverless filesystem.
 - **Deleting** an ad removes its database row and best-effort cleans up its Vercel Blob/local file.
 - **Formats:** MP4 (H.264 recommended), WebM, MOV or OGV; max 100 MB per video. Videos keep their aspect ratio inside a 16:9 stage (portrait and landscape both work).

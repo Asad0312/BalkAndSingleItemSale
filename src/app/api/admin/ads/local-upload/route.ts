@@ -7,7 +7,7 @@ import {
   AD_VIDEO_LOCAL_PREFIX,
   AD_VIDEO_MAX_BYTES,
   AD_VIDEO_MIME_EXTENSIONS,
-  isAllowedAdVideoMime,
+  resolveAdVideoMime,
 } from "@/lib/ad-video";
 
 export const runtime = "nodejs";
@@ -36,7 +36,8 @@ export async function POST(request: Request) {
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "Choose a video file." }, { status: 400 });
   }
-  if (!isAllowedAdVideoMime(file.type)) {
+  const mime = resolveAdVideoMime(file.name, file.type);
+  if (!mime) {
     return NextResponse.json(
       { error: "Unsupported video format. Use MP4, WebM, MOV or OGV." },
       { status: 400 }
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Video must be 100 MB or smaller." }, { status: 400 });
   }
 
-  const ext = AD_VIDEO_MIME_EXTENSIONS[file.type] ?? "mp4";
+  const ext = AD_VIDEO_MIME_EXTENSIONS[mime] ?? "mp4";
   const dir = path.join(process.cwd(), ".local-uploads", "ads");
   const filename = `${Date.now()}-${randomUUID()}.${ext}`;
 

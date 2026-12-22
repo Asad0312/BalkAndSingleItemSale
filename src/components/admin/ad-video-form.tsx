@@ -8,8 +8,8 @@ import {
   AD_VIDEO_ACCEPT,
   AD_VIDEO_MAX_BYTES,
   AD_VIDEO_MIME_EXTENSIONS,
-  isAllowedAdVideoMime,
   isSafeVideoUrl,
+  resolveAdVideoMime,
 } from "@/lib/ad-video";
 
 export type EditableAdVideo = {
@@ -51,9 +51,32 @@ export function AdVideoForm({
   const needsCta = Boolean(linkUrl.trim()) && !ctaLabel.trim() && !ctaLabelUr.trim();
   const previewable = Boolean(videoUrl.trim()) && isSafeVideoUrl(videoUrl.trim());
 
+  async function blobTokenErrorDetail(mime: string) {
+    try {
+      const response = await fetch("/api/admin/ads/upload", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          type: "blob.generate-client-token",
+          payload: {
+            pathname: `ads/${Date.now()}-check.${AD_VIDEO_MIME_EXTENSIONS[mime] ?? "mp4"}`,
+            clientPayload: null,
+            multipart: false,
+          },
+        }),
+      });
+      const data = (await response.json().catch(() => null)) as { error?: string } | null;
+      if (!response.ok && typeof data?.error === "string") return data.error;
+    } catch {
+      // Ignore diagnostic failure and fall back to the original error.
+    }
+    return null;
+  }
+
   async function handleFile(file: File) {
     setUploadError("");
-    if (!isAllowedAdVideoMime(file.type)) {
+    const mime = resolveAdVideoMime(file.name, file.type);
+    if (!mime) {
       setUploadError("Choose an MP4, WebM, MOV or OGV video file.");
       return;
     }
@@ -63,7 +86,7 @@ export function AdVideoForm({
     }
     if (uploadMode === "none") {
       setUploadError(
-        "Video upload is not configured on this deployment. Paste a direct HTTPS video link instead."
+        "Video upload is not configured on this deployment. Connect a Vercel Blob store or paste a direct HTTPS video link instead."
       );
       return;
     }
@@ -73,12 +96,12 @@ export function AdVideoForm({
     try {
       if (uploadMode === "blob") {
         const { upload } = await import("@vercel/blob/client");
-        const ext = AD_VIDEO_MIME_EXTENSIONS[file.type] ?? "mp4";
+        const ext = AD_VIDEO_MIME_EXTENSIONS[mime] ?? "mp4";
         const pathname = `ads/${Date.now()}-${crypto.randomUUID()}.${ext}`;
         const blob = await upload(pathname, file, {
           access: "public",
           handleUploadUrl: "/api/admin/ads/upload",
-          multipart: true,
+          contentType: mime,
           onUploadProgress: ({ percentage }) =>
             setProgress(Math.max(0, Math.min(100, Math.round(percentage)))),
         });
@@ -102,9 +125,12 @@ export function AdVideoForm({
         setVideoUrl(data.url);
       }
     } catch (uploadFailure) {
-      setUploadError(
-        uploadFailure instanceof Error ? uploadFailure.message : "Video upload failed."
-      );
+      let message = uploadFailure instanceof Error ? uploadFailure.message : "Video upload failed.";
+      if (uploadMode === "blob" && /client token/i.test(message)) {
+        const detail = await blobTokenErrorDetail(mime);
+        if (detail) message = detail;
+      }
+      setUploadError(message);
     } finally {
       setUploading(false);
     }

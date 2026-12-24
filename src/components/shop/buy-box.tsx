@@ -221,7 +221,7 @@ export function BuyBox({
           )}
         </p>
         <a
-          href={whatsappLink(`Salam! I want to ask about ${name} (${variant.label}) at Bulkly.`)}
+          href={whatsappLink(`Salam! I want to ask about ${name} (${variant.label}) at ASYALE.`)}
           target="_blank"
           rel="noreferrer"
           className="inline-flex items-center gap-1.5 text-xs font-bold text-forest underline-offset-4 hover:underline"

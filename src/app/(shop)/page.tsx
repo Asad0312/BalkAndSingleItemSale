@@ -335,7 +335,7 @@ export default async function HomePage() {
                   {t(locale, "bulkCtaApply")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
                 </Link>
                 <a
-                  href={whatsappLink("Salam! I want to know more about wholesale rates at Bulkly.")}
+                  href={whatsappLink("Salam! I want to know more about wholesale rates at ASYALE.")}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center justify-center gap-2 rounded-full border border-cream/25 px-6 py-3 text-sm font-semibold text-cream transition hover:bg-cream/10"

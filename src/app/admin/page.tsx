@@ -59,7 +59,7 @@ export default async function AdminDashboard() {
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-leaf">Overview</p>
           <h1 className="mt-1 font-display text-3xl font-bold text-ink">Dashboard</h1>
-          <p className="mt-1 text-sm text-muted">Everything happening at Bulkly today.</p>
+          <p className="mt-1 text-sm text-muted">Everything happening at ASYALE today.</p>
         </div>
         <div className="flex gap-2">
           <Link href="/admin/products/new" className="btn-primary text-xs">

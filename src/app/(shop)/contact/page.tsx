@@ -38,7 +38,7 @@ export default async function ContactPage() {
 
       <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { icon: MessageCircle, label: "WhatsApp", value: site.phoneDisplay, href: whatsappLink("Salam! I have a question for Bulkly.") },
+          { icon: MessageCircle, label: "WhatsApp", value: site.phoneDisplay, href: whatsappLink("Salam! I have a question for ASYALE.") },
           { icon: Phone, label: t(locale, "phone"), value: site.phoneDisplay, href: `tel:${site.phone.replace(/\s/g, "")}` },
           { icon: Mail, label: t(locale, "emailUs"), value: site.email, href: `mailto:${site.email}` },
           { icon: Clock, label: t(locale, "visitingHours"), value: site.hours },

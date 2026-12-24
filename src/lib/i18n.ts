@@ -302,7 +302,7 @@ const en = {
   trackHelp: "Your order number starts with BLK- and is on your confirmation page.",
 
   footerAbout:
-    "Bulkly is a retail-plus-wholesale store for fragrance oils, attars and empty bottles. Buy one piece or a full carton — the price adjusts itself.",
+    "ASYALE is a retail-plus-wholesale store for fragrance oils, attars and empty bottles. Buy one piece or a full carton — the price adjusts itself.",
   footerShop: "Shop",
   footerHelp: "Help",
   footerContact: "Contact",
@@ -653,7 +653,7 @@ const ur: Record<DictKey, string> = {
   trackHelp: "آپ کا آرڈر نمبر BLK- سے شروع ہوتا ہے اور تصدیقی صفحے پر موجود ہے۔",
 
   footerAbout:
-    "بلکلی خوشبو کے تیل، عطر اور خالی بوتلوں کا ریٹیل اور ہول سیل اسٹور ہے۔ ایک عدد خریدیں یا پورا کارٹن — قیمت خود بخود ایڈجسٹ ہو جاتی ہے۔",
+    "ASYALE خوشبو کے تیل، عطر اور خالی بوتلوں کا ریٹیل اور ہول سیل اسٹور ہے۔ ایک عدد خریدیں یا پورا کارٹن — قیمت خود بخود ایڈجسٹ ہو جاتی ہے۔",
   footerShop: "شاپ",
   footerHelp: "مدد",
   footerContact: "رابطہ",

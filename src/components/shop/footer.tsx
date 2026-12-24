@@ -15,7 +15,7 @@ export function Footer({ locale, categories }: { locale: Locale; categories: Foo
         <div className="space-y-5">
           <Link href="/" className="inline-flex items-center gap-2.5">
             <span className="relative grid h-10 w-10 place-items-center rounded-2xl bg-cream text-forest">
-              <span className="text-lg font-black">B</span>
+              <span className="text-lg font-black">A</span>
               <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-forest bg-saffron" />
             </span>
             <span className="leading-none">

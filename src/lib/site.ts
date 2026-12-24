@@ -1,6 +1,6 @@
 export const site = {
-  name: "Bulkly",
-  nameUr: "بلکلی",
+  name: "ASYALE",
+  nameUr: "ASYALE",
   tagline: "Single bhi. Bulk bhi.",
   taglineUr: "سنگل بھی۔ بلک بھی۔",
   description:
@@ -10,7 +10,7 @@ export const site = {
   phone: "+92 300 111 2223",
   phoneDisplay: "0300 111 2223",
   whatsapp: "923001112223",
-  email: "hello@bulkly.pk",
+  email: "hello@asyale.pk",
   address: "42-C, Main Boulevard, Gulberg III, Lahore",
   city: "Lahore",
   hours: "Mon–Sat, 10:00 am – 9:00 pm",

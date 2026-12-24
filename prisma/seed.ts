@@ -324,9 +324,9 @@ const products: SeedProduct[] = [
 ];
 
 const branches = [
-  { name: "Bulkly Lahore — Gulberg", address: "42-C, Main Boulevard, Gulberg III", city: "Lahore", phone: "0300 111 2223", hours: "Mon–Sat, 10:00 am – 9:00 pm", sortOrder: 1 },
-  { name: "Bulkly Karachi — Clifton", address: "Shop 12, Dolmen Mall, Clifton", city: "Karachi", phone: "0300 111 2224", hours: "Mon–Sun, 11:00 am – 10:00 pm", sortOrder: 2 },
-  { name: "Bulkly Islamabad — Blue Area", address: "Office 8, Jinnah Avenue, Blue Area", city: "Islamabad", phone: "0300 111 2225", hours: "Mon–Sat, 10:00 am – 8:00 pm", sortOrder: 3 },
+  { name: "ASYALE Lahore — Gulberg", address: "42-C, Main Boulevard, Gulberg III", city: "Lahore", phone: "0300 111 2223", hours: "Mon–Sat, 10:00 am – 9:00 pm", sortOrder: 1 },
+  { name: "ASYALE Karachi — Clifton", address: "Shop 12, Dolmen Mall, Clifton", city: "Karachi", phone: "0300 111 2224", hours: "Mon–Sun, 11:00 am – 10:00 pm", sortOrder: 2 },
+  { name: "ASYALE Islamabad — Blue Area", address: "Office 8, Jinnah Avenue, Blue Area", city: "Islamabad", phone: "0300 111 2225", hours: "Mon–Sat, 10:00 am – 8:00 pm", sortOrder: 3 },
 ];
 
 const reviews = [

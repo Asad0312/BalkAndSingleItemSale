@@ -64,7 +64,7 @@ export default async function WholesalePage() {
                 {t(locale, "bulkCtaApply")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
               </a>
               <a
-                href={whatsappLink("Salam! I want to discuss wholesale buying at Bulkly.")}
+                href={whatsappLink("Salam! I want to discuss wholesale buying at ASYALE.")}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center justify-center gap-2 rounded-full border border-cream/25 px-6 py-3 text-sm font-semibold text-cream transition hover:bg-cream/10"
@@ -255,7 +255,7 @@ export default async function WholesalePage() {
                 : "Still unsure about something? Message us on WhatsApp — a real person replies."}
             </p>
             <a
-              href={whatsappLink("Salam! I have a question about wholesale at Bulkly.")}
+              href={whatsappLink("Salam! I have a question about wholesale at ASYALE.")}
               target="_blank"
               rel="noreferrer"
               className="btn-outline mt-5 text-xs"

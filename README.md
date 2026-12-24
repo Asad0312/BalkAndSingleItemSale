@@ -1,4 +1,4 @@
-# Bulkly — Single bhi. Bulk bhi.
+# ASYALE — Single bhi. Bulk bhi.
 
 A complete retail + wholesale storefront built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS v4**, **Prisma 6** and **SQLite** (swap to Postgres in minutes).
 

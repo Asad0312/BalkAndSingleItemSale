@@ -80,8 +80,8 @@ export default async function AboutPage() {
             </h1>
             <p className="mt-5 max-w-xl text-sm leading-relaxed text-cream/70">
               {ur
-                ? "بلکلی کی شروعات ایک سادہ مایوسی سے ہوئی: ہول سیلر صرف کارٹن بیچتے تھے اور ریٹیل دکانوں پر بلک ریٹ ملتا ہی نہیں تھا۔ ہم نے دونوں کو ایک ہی کارٹ میں ڈال دیا۔"
-                : "Bulkly started from a simple frustration: wholesalers only wanted cartons, and retail shops never offered a bulk rate. So we put both in the same cart."}
+                ? "ASYALE کی شروعات ایک سادہ مایوسی سے ہوئی: ہول سیلر صرف کارٹن بیچتے تھے اور ریٹیل دکانوں پر بلک ریٹ ملتا ہی نہیں تھا۔ ہم نے دونوں کو ایک ہی کارٹ میں ڈال دیا۔"
+                : "ASYALE started from a simple frustration: wholesalers only wanted cartons, and retail shops never offered a bulk rate. So we put both in the same cart."}
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href="/shop" className="btn-saffron px-6">

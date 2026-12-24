@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
+import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 const links = [
@@ -49,7 +50,7 @@ export function AdminNav({ userName, pendingWholesale = 0 }: { userName: string;
           <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-forest bg-saffron" />
         </span>
         <span className="leading-none">
-          <span className="block font-display text-xl font-bold text-cream">Bulkly</span>
+          <span className="block font-display text-xl font-bold text-cream">{site.name}</span>
           <span className="mt-1 block text-[9px] font-semibold uppercase tracking-[0.18em] text-cream/40">
             Admin panel
           </span>
@@ -114,7 +115,7 @@ export function AdminNav({ userName, pendingWholesale = 0 }: { userName: string;
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-forest text-cream">
             <Package className="h-4 w-4" />
           </span>
-          <span className="font-display text-lg font-bold text-ink">Bulkly Admin</span>
+          <span className="font-display text-lg font-bold text-ink">{site.name} Admin</span>
         </Link>
         <button
           type="button"

@@ -107,7 +107,7 @@ export default async function AdminBranchesPage({
             <div className="mt-4 space-y-3">
               <div>
                 <label className="label" htmlFor="branch-name">Name</label>
-                <input id="branch-name" name="name" required className="input" placeholder="Bulkly Multan — Cantt" />
+                <input id="branch-name" name="name" required className="input" placeholder="ASYALE Multan — Cantt" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>

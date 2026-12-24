@@ -33,8 +33,10 @@ export type CheckoutBranch = {
 export type CheckoutPaymentAccounts = {
   easypaisaName: string;
   easypaisaPhone: string;
+  easypaisaEnabled: boolean;
   jazzcashName: string;
   jazzcashPhone: string;
+  jazzcashEnabled: boolean;
 };
 
 export function CheckoutForm({
@@ -76,8 +78,12 @@ export function CheckoutForm({
   const paymentOptions: ["CASH" | "EASYPAISA" | "JAZZCASH", string][] = [
     ["CASH", fulfillment === "DELIVERY" ? t("cashOnDelivery") : t("payAtPickup")],
   ];
-  if (paymentAccounts.easypaisaPhone) paymentOptions.push(["EASYPAISA", "EasyPaisa"]);
-  if (paymentAccounts.jazzcashPhone) paymentOptions.push(["JAZZCASH", "JazzCash"]);
+  if (paymentAccounts.easypaisaEnabled && paymentAccounts.easypaisaPhone) {
+    paymentOptions.push(["EASYPAISA", "EasyPaisa"]);
+  }
+  if (paymentAccounts.jazzcashEnabled && paymentAccounts.jazzcashPhone) {
+    paymentOptions.push(["JAZZCASH", "JazzCash"]);
+  }
 
   if (!ready) {
     return <div className="h-72 animate-pulse rounded-3xl bg-sand/60" />;
@@ -294,7 +300,16 @@ export function CheckoutForm({
             </div>
           </div>
 
-          <div className="mt-5 grid gap-2 sm:grid-cols-3">
+          <div
+            className={cn(
+              "mt-5 grid gap-2",
+              paymentOptions.length >= 3
+                ? "sm:grid-cols-3"
+                : paymentOptions.length === 2
+                  ? "sm:grid-cols-2"
+                  : ""
+            )}
+          >
             {paymentOptions.map(([method, label]) => (
               <button
                 key={method}

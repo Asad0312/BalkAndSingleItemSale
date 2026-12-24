@@ -38,8 +38,10 @@ export default async function CheckoutPage() {
           paymentAccounts={{
             easypaisaName: paymentSettings?.easypaisaName ?? "",
             easypaisaPhone: paymentSettings?.easypaisaPhone ?? "",
+            easypaisaEnabled: paymentSettings?.easypaisaEnabled ?? false,
             jazzcashName: paymentSettings?.jazzcashName ?? "",
             jazzcashPhone: paymentSettings?.jazzcashPhone ?? "",
+            jazzcashEnabled: paymentSettings?.jazzcashEnabled ?? false,
           }}
           googleMapsApiKey={process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? ""}
         />

@@ -83,8 +83,16 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrd
     }
     if (paymentMethod !== "CASH") {
       const paymentSettings = await prisma.paymentSettings.findUnique({ where: { id: "default" } });
-      const accountPhone = paymentMethod === "EASYPAISA" ? paymentSettings?.easypaisaPhone : paymentSettings?.jazzcashPhone;
-      if (!accountPhone) return { ok: false, error: "This mobile payment option is not set up yet. Please choose cash." };
+      const available =
+        paymentMethod === "EASYPAISA"
+          ? Boolean(paymentSettings?.easypaisaEnabled && paymentSettings.easypaisaPhone)
+          : Boolean(paymentSettings?.jazzcashEnabled && paymentSettings.jazzcashPhone);
+      if (!available) {
+        return {
+          ok: false,
+          error: "This online payment method is currently disabled. Please choose cash on delivery or pay at pickup.",
+        };
+      }
     }
 
     const merged = new Map<string, number>();

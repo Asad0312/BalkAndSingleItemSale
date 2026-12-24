@@ -405,6 +405,20 @@ async function ensureEnvAdmin() {
   console.log(`Created admin account: ${email}`);
 }
 
+async function ensurePaymentSettings() {
+  const existing = await prisma.paymentSettings.findUnique({ where: { id: "default" } });
+  if (existing) return;
+  await prisma.paymentSettings.create({
+    data: {
+      id: "default",
+      jazzcashName: "ASYALE",
+      jazzcashPhone: "+92 300 2614520",
+      jazzcashEnabled: true,
+    },
+  });
+  console.log("Created default payment settings (JazzCash enabled).");
+}
+
 async function main() {
   if (process.env.SEED_IF_EMPTY === "1") {
     const existing = await prisma.product.count();
@@ -412,6 +426,7 @@ async function main() {
       console.log(`Database already has ${existing} products - skipping catalogue seed.`);
       await removeLegacyDemoAccounts();
       await ensureEnvAdmin();
+      await ensurePaymentSettings();
       return;
     }
     // Never wipe accounts or orders during an automatic production deploy.
@@ -426,6 +441,7 @@ async function main() {
       );
       await removeLegacyDemoAccounts();
       await ensureEnvAdmin();
+      await ensurePaymentSettings();
       return;
     }
   }
@@ -490,6 +506,7 @@ async function main() {
 
   await removeLegacyDemoAccounts();
   await ensureEnvAdmin();
+  await ensurePaymentSettings();
 
   console.log("Seed complete.");
 }

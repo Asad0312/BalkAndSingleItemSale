@@ -402,8 +402,10 @@ export async function savePaymentSettingsAction(formData: FormData) {
   await requireAdmin();
   const easypaisaName = String(formData.get("easypaisaName") ?? "").trim();
   const easypaisaPhone = String(formData.get("easypaisaPhone") ?? "").trim();
+  const easypaisaEnabled = formData.get("easypaisaEnabled") === "on";
   const jazzcashName = String(formData.get("jazzcashName") ?? "").trim();
   const jazzcashPhone = String(formData.get("jazzcashPhone") ?? "").trim();
+  const jazzcashEnabled = formData.get("jazzcashEnabled") === "on";
 
   if (
     easypaisaName.length > 80 ||
@@ -416,11 +418,32 @@ export async function savePaymentSettingsAction(formData: FormData) {
   if ((easypaisaPhone && !easypaisaName) || (jazzcashPhone && !jazzcashName)) {
     redirect("/admin/payments?error=Add+the+account+name+for+each+payment+number");
   }
+  if (
+    (easypaisaEnabled && (!easypaisaName || !easypaisaPhone)) ||
+    (jazzcashEnabled && (!jazzcashName || !jazzcashPhone))
+  ) {
+    redirect("/admin/payments?error=To+enable+online+payment+enter+the+account+name+and+number");
+  }
 
   await prisma.paymentSettings.upsert({
     where: { id: "default" },
-    create: { id: "default", easypaisaName, easypaisaPhone, jazzcashName, jazzcashPhone },
-    update: { easypaisaName, easypaisaPhone, jazzcashName, jazzcashPhone },
+    create: {
+      id: "default",
+      easypaisaName,
+      easypaisaPhone,
+      easypaisaEnabled,
+      jazzcashName,
+      jazzcashPhone,
+      jazzcashEnabled,
+    },
+    update: {
+      easypaisaName,
+      easypaisaPhone,
+      easypaisaEnabled,
+      jazzcashName,
+      jazzcashPhone,
+      jazzcashEnabled,
+    },
   });
   revalidatePath("/checkout");
   revalidatePath("/admin/payments");

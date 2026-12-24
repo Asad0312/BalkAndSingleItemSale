@@ -123,11 +123,13 @@ model Branch {
 }
 
 model PaymentSettings {
-  id             String @id @default("default")
-  easypaisaName  String @default("")
-  easypaisaPhone String @default("")
-  jazzcashName   String @default("")
-  jazzcashPhone  String @default("")
+  id                String  @id @default("default")
+  easypaisaName     String  @default("")
+  easypaisaPhone    String  @default("")
+  easypaisaEnabled  Boolean @default(false)
+  jazzcashName      String  @default("")
+  jazzcashPhone     String  @default("")
+  jazzcashEnabled   Boolean @default(false)
 }
 
 model Review {

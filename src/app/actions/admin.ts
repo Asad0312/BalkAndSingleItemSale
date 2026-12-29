@@ -485,7 +485,7 @@ export async function saveAdVideoAction(
   const titleUr = String(formData.get("titleUr") ?? "").trim();
   const videoUrl = String(formData.get("videoUrl") ?? "").trim();
   const linkUrl = String(formData.get("linkUrl") ?? "").trim();
-  const ctaLabel = String(formData.get("ctaLabel") ?? "").trim();
+  let ctaLabel = String(formData.get("ctaLabel") ?? "").trim();
   const ctaLabelUr = String(formData.get("ctaLabelUr") ?? "").trim();
   const sortOrder = Math.max(
     -9999,
@@ -508,11 +508,15 @@ export async function saveAdVideoAction(
       error: "Button link must start with https:// or be an internal path like /shop.",
     };
   }
+  if (linkUrl && !ctaLabel && !ctaLabelUr) {
+    if (linkUrl.startsWith("/product/")) {
+      ctaLabel = "View product";
+    } else {
+      return { error: "Add a button label for the link (for example: Shop now)." };
+    }
+  }
   if (ctaLabel.length > 30 || ctaLabelUr.length > 30) {
     return { error: "Button label must be 30 characters or fewer." };
-  }
-  if (linkUrl && !ctaLabel && !ctaLabelUr) {
-    return { error: "Add a button label for the link (for example: Shop now)." };
   }
 
   const data = {

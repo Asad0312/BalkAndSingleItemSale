@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, Film, Loader2, Save, UploadCloud, X } from "lucide-react";
+import { AlertCircle, ArrowUpRight, Film, Loader2, Save, ShoppingBag, UploadCloud, X } from "lucide-react";
 import { saveAdVideoAction, type AdVideoState } from "@/app/actions/admin";
 import {
   AD_VIDEO_ACCEPT,
@@ -27,12 +27,21 @@ export type EditableAdVideo = {
 
 export type AdUploadMode = "blob" | "local" | "none";
 
+export type AdProductOption = {
+  id: string;
+  name: string;
+  slug: string;
+  emoji: string;
+};
+
 export function AdVideoForm({
   ad,
   uploadMode,
+  products,
 }: {
   ad?: EditableAdVideo;
   uploadMode: AdUploadMode;
+  products: AdProductOption[];
 }) {
   const [state, formAction, pending] = useActionState<AdVideoState, FormData>(
     saveAdVideoAction,
@@ -50,6 +59,19 @@ export function AdVideoForm({
   const error = uploadError || state.error;
   const needsCta = Boolean(linkUrl.trim()) && !ctaLabel.trim() && !ctaLabelUr.trim();
   const previewable = Boolean(videoUrl.trim()) && isSafeVideoUrl(videoUrl.trim());
+  const trimmedLink = linkUrl.trim();
+  const linkedProduct =
+    products.find((product) => trimmedLink === `/product/${product.slug}`) ?? null;
+
+  function handleProductSelect(productId: string) {
+    const product = products.find((item) => item.id === productId);
+    if (!product) {
+      if (trimmedLink.startsWith("/product/")) setLinkUrl("");
+      return;
+    }
+    setLinkUrl(`/product/${product.slug}`);
+    if (!ctaLabel.trim() && !ctaLabelUr.trim()) setCtaLabel("View product");
+  }
 
   async function blobTokenErrorDetail(mime: string) {
     try {
@@ -267,9 +289,60 @@ export function AdVideoForm({
             dir="rtl"
           />
         </div>
+        <div className="rounded-2xl border border-forest/20 bg-leaf-100/60 p-3 sm:col-span-2">
+          <div className="flex items-start gap-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-forest shadow-sm">
+              <ShoppingBag className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <label className="label" htmlFor="ad-product">
+                Link to a product (recommended)
+              </label>
+              <p className="mt-0.5 text-[10px] leading-relaxed text-muted">
+                Jis product ki ad hai use select karein. Showcase par ad par click karne se ye
+                product <strong className="font-semibold text-deep">new tab</strong> mein khulega.
+              </p>
+            </div>
+          </div>
+
+          <select
+            id="ad-product"
+            value={linkedProduct?.id ?? ""}
+            onChange={(event) => handleProductSelect(event.target.value)}
+            className="input mt-2.5 bg-white"
+            disabled={products.length === 0}
+          >
+            <option value="">
+              {products.length === 0 ? "No active products available" : "Select a product…"}
+            </option>
+            {products.map((product) => (
+              <option key={product.id} value={product.id}>
+                {product.emoji} {product.name}
+              </option>
+            ))}
+          </select>
+
+          {linkedProduct ? (
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-forest/15 bg-white px-3 py-2">
+              <span className="flex min-w-0 items-center gap-2 text-xs font-bold text-ink">
+                <span aria-hidden>{linkedProduct.emoji}</span>
+                <span className="truncate">{linkedProduct.name}</span>
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-saffron-100 px-2.5 py-1 text-[10px] font-bold text-deep">
+                Opens in new tab <ArrowUpRight className="h-3 w-3" />
+              </span>
+            </div>
+          ) : (
+            <p className="mt-2 text-[10px] text-muted">
+              Product select karte hi link neeche khud bhar jata hai aur button label “View product”
+              set ho jata hai.
+            </p>
+          )}
+        </div>
+
         <div className="sm:col-span-2">
           <label className="label" htmlFor="ad-link">
-            Button link (optional)
+            Button / product link (optional)
           </label>
           <input
             id="ad-link"
@@ -278,11 +351,12 @@ export function AdVideoForm({
             onChange={(event) => setLinkUrl(event.target.value)}
             maxLength={500}
             className="input"
-            placeholder="https://… or /shop"
+            placeholder="https://… or /product/product-slug"
             dir="ltr"
           />
           <p className="mt-1 text-[10px] text-muted">
-            Video par CTA button dikhane ke liye link aur label dono dein.
+            Product select karne par link khud set hota hai. Aap custom link (https://… ya /shop)
+            bhi likh sakte hain — click karne par link new tab mein khulega.
           </p>
         </div>
         <div>

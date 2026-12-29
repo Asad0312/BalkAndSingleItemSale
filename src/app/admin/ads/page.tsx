@@ -36,11 +36,16 @@ export default async function AdminAdsPage({
   const editId = typeof sp.edit === "string" ? sp.edit.trim().slice(0, 64) : "";
   const saved = sp.saved === "1";
 
-  const [ads, editing] = await Promise.all([
+  const [ads, editing, products] = await Promise.all([
     prisma.adVideo.findMany({
       orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
     }),
     editId ? prisma.adVideo.findUnique({ where: { id: editId } }) : Promise.resolve(null),
+    prisma.product.findMany({
+      where: { isActive: true },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, slug: true, emoji: true },
+    }),
   ]);
 
   const uploadMode: AdUploadMode = process.env.BLOB_READ_WRITE_TOKEN
@@ -56,10 +61,11 @@ export default async function AdminAdsPage({
         <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-leaf">Marketing</p>
         <h1 className="mt-1 font-display text-3xl font-bold text-ink">Homepage video ads</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted">
-          Video upload karein ya direct HTTPS video link dein. Active videos homepage par Facebook-style
-          video ad ki tarah show hoti hain — muted autoplay, tap to play/pause, sound toggle, aur
-          multiple videos ke liye arrows/dots. Expiry date set karne par date guzarne ke baad video
-          khud homepage se hide ho jati hai; date barha kar usse wapas live kar sakte hain.
+          Video upload karein ya direct HTTPS video link dein. Active videos homepage aur standalone
+          showcase dono par stylish promo cards ki tarah show hoti hain. Har ad ko kisi product se
+          link karein — ad par click karne se wo product new tab mein khulega. Expiry date set karne
+          par date guzarne ke baad video khud hide ho jati hai; date barha kar usse wapas live kar
+          sakte hain.
         </p>
       </div>
 
@@ -225,6 +231,7 @@ export default async function AdminAdsPage({
                 : undefined
             }
             uploadMode={uploadMode}
+            products={products}
           />
         </aside>
       </div>

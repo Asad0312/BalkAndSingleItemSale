@@ -1,9 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import {
-  ArrowRight,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -74,7 +72,6 @@ export function AdVideoShowcase({ ads }: { ads: ShowcaseAd[] }) {
   const title = isUr ? active.titleUr || active.title : active.title;
   const cta = isUr ? active.ctaLabelUr || active.ctaLabel : active.ctaLabel;
   const ctaText = cta || t("shopNow");
-  const externalLink = Boolean(active.linkUrl && /^https?:\/\//i.test(active.linkUrl));
 
   return (
     <section className="container-x pt-8 lg:pt-10" aria-label={t("sponsoredVideo")}>
@@ -158,24 +155,16 @@ export function AdVideoShowcase({ ads }: { ads: ShowcaseAd[] }) {
             </div>
 
             <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-              {active.linkUrl &&
-                (externalLink ? (
-                  <a
-                    href={active.linkUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-full bg-saffron px-4 py-2.5 text-xs font-bold text-forest transition hover:bg-saffron/90"
-                  >
-                    {ctaText} <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                ) : (
-                  <Link
-                    href={active.linkUrl}
-                    className="inline-flex items-center gap-2 rounded-full bg-saffron px-4 py-2.5 text-xs font-bold text-forest transition hover:bg-saffron/90"
-                  >
-                    {ctaText} <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
-                  </Link>
-                ))}
+              {active.linkUrl && (
+                <a
+                  href={active.linkUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full bg-saffron px-4 py-2.5 text-xs font-bold text-forest transition hover:bg-saffron/90"
+                >
+                  {ctaText} <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              )}
 
               {!failed && (
                 <>

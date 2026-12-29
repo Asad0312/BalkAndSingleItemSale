@@ -7,16 +7,16 @@ export const site = {
     "Premium fragrance oils, attars and empty bottles — buy a single piece or the whole carton at wholesale rates.",
   descriptionUr:
     "پریمیم خوشبو کے تیل، عطر اور خالی بوتلیں — ایک عدد خریدیں یا پورا کارٹن ہول سیل ریٹ پر۔",
-  phone: "+92 300 111 2223",
-  phoneDisplay: "0300 111 2223",
-  whatsapp: "923001112223",
+  phone: "+92 300 2614520",
+  phoneDisplay: "0300 2614520",
+  whatsapp: "923002614520",
   email: "hello@asyale.pk",
-  address: "42-C, Main Boulevard, Gulberg III, Lahore",
-  city: "Lahore",
-  hours: "Mon–Sat, 10:00 am – 9:00 pm",
+  address: "Shop 12, Dolmen Mall, Clifton, Karachi",
+  city: "Karachi",
+  hours: "Mon–Sun, 11:00 am – 10:00 pm",
   instagram: "https://www.instagram.com/",
   facebook: "https://www.facebook.com/",
-  freePickupNote: "Free pickup in 3 cities — home delivery available.",
+  freePickupNote: "Free pickup in Karachi — home delivery available.",
 };
 
 export const HOME_DELIVERY_LABEL = "Home delivery";

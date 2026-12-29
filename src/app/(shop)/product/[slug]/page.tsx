@@ -202,7 +202,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             </div>
             <div className="flex items-center gap-2 rounded-2xl bg-cream px-3 py-2.5 text-xs text-ink">
               <Store className="h-4 w-4 text-leaf" />
-              {t("pickupAvailable")} — Lahore · Karachi · Islamabad
+              {t("pickupAvailable")} — Karachi
             </div>
           </div>
         </section>

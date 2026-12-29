@@ -53,7 +53,7 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         </div>
 
         <p className="relative text-[11px] text-cream/40">
-          © {new Date().getFullYear()} {site.name} · Lahore · Karachi · Islamabad
+          © {new Date().getFullYear()} {site.name} · Karachi
         </p>
       </aside>
 

@@ -145,7 +145,7 @@ export default async function AboutPage() {
             </p>
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               {[
-                { icon: Building2, text: ur ? "3 پک اپ برانچیں" : "3 pickup branches" },
+                { icon: Building2, text: ur ? "کراچی پک اپ برانچ" : "Karachi pickup branch" },
                 { icon: Droplets, text: ur ? "100+ خوشبوئیں" : "100+ fragrance options" },
                 { icon: Users, text: ur ? "ری سیلر اور انفرادی گاہک" : "Resellers & walk-in buyers" },
                 { icon: Globe2, text: ur ? "پاکستان بھر میں شپنگ (جلد)" : "Nationwide shipping (soon)" },
